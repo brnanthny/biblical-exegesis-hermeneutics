@@ -1,0 +1,215 @@
+(() => {
+"use strict";
+const KJV_URL = "https://offlinebible.org/data/kjv.72bec70fcd.json";
+const DB_NAME = "bible-exegesis-assistant-v21";
+const DB_VERSION = 1;
+const BOOKS = [
+["GEN","Genesis",50],["EXO","Exodus",40],["LEV","Leviticus",27],["NUM","Numbers",36],["DEU","Deuteronomy",34],
+["JOS","Joshua",24],["JDG","Judges",21],["RUT","Ruth",4],["1SA","1 Samuel",31],["2SA","2 Samuel",24],
+["1KI","1 Kings",22],["2KI","2 Kings",25],["1CH","1 Chronicles",29],["2CH","2 Chronicles",36],["EZR","Ezra",10],
+["NEH","Nehemiah",13],["EST","Esther",10],["JOB","Job",42],["PSA","Psalms",150],["PRO","Proverbs",31],
+["ECC","Ecclesiastes",12],["SNG","Song of Solomon",8],["ISA","Isaiah",66],["JER","Jeremiah",52],["LAM","Lamentations",5],
+["EZK","Ezekiel",48],["DAN","Daniel",12],["HOS","Hosea",14],["JOL","Joel",3],["AMO","Amos",9],
+["OBA","Obadiah",1],["JON","Jonah",4],["MIC","Micah",7],["NAM","Nahum",3],["HAB","Habakkuk",3],
+["ZEP","Zephaniah",3],["HAG","Haggai",2],["ZEC","Zechariah",14],["MAL","Malachi",4],["MAT","Matthew",28],
+["MRK","Mark",16],["LUK","Luke",24],["JHN","John",21],["ACT","Acts",28],["ROM","Romans",16],
+["1CO","1 Corinthians",16],["2CO","2 Corinthians",13],["GAL","Galatians",6],["EPH","Ephesians",6],["PHP","Philippians",4],
+["COL","Colossians",4],["1TH","1 Thessalonians",5],["2TH","2 Thessalonians",3],["1TI","1 Timothy",6],["2TI","2 Timothy",4],
+["TIT","Titus",3],["PHM","Philemon",1],["HEB","Hebrews",13],["JAS","James",5],["1PE","1 Peter",5],
+["2PE","2 Peter",3],["1JN","1 John",5],["2JN","2 John",1],["3JN","3 John",1],["JUD","Jude",1],["REV","Revelation",22]
+];
+const QUESTIONS = [
+"Who is speaking or writing, and who is being addressed?",
+"What is happening or being taught in the passage? Summarize the main idea.",
+"When does the event or teaching occur? Identify historical and redemptive-historical timing.",
+"Where does the event occur, or where is the audience situated?",
+"Why is this passage given? What purpose or problem does the context reveal?",
+"How is the message communicated? Examine literary form, structure, and rhetorical features.",
+"What words, phrases, commands, promises, contrasts, or repetitions are emphasized?",
+"What do the grammar and syntax reveal about relationships between words and clauses?",
+"What does the immediate context (before and after) contribute to the meaning?",
+"What historical and cultural background is necessary—and what remains uncertain?",
+"How does this passage relate to the book's theme and the rest of Scripture?",
+"What doctrines are explicitly taught or reasonably inferred? What interpretations must be rejected by context?",
+"What is the author's intended point, and what faithful application follows for believers and the church today?"
+];
+const $ = id => document.getElementById(id);
+let db = null, bible = null, deferredInstall = null;
+function status(message){ $("status").textContent = message; }
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB_NAME,DB_VERSION);
+  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("data"))d.createObjectStore("data");if(!d.objectStoreNames.contains("studies"))d.createObjectStore("studies",{keyPath:"id"});};
+  req.onsuccess=()=>{db=req.result;resolve(db);};req.onerror=()=>reject(req.error);
+ });
+}
+function storeGet(store,key){return new Promise((resolve,reject)=>{const r=db.transaction(store,"readonly").objectStore(store).get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+function storePut(store,value,key){return new Promise((resolve,reject)=>{const tx=db.transaction(store,"readwrite");const r=key===undefined?tx.objectStore(store).put(value):tx.objectStore(store).put(value,key);tx.oncomplete=()=>resolve(r.result);tx.onerror=()=>reject(tx.error);});}
+function storeAll(store){return new Promise((resolve,reject)=>{const r=db.transaction(store,"readonly").objectStore(store).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function validBible(data){
+ if(!data||typeof data!=="object")return false;
+ const required=["GEN","EXO","MAT","JHN","REV"];
+ for(const c of required){if(!Array.isArray(data[c])||!Array.isArray(data[c][0]))return false;}
+ return data.GEN.length===50 && data.REV.length===22 && typeof data.JHN[2][15]==="string";
+}
+async function loadBibleFromDB(){
+ const cached=await storeGet("data","kjv");
+ if(cached&&validBible(cached)){bible=cached;return true;}
+ return false;
+}
+async function downloadBible(){
+ status("Downloading KJV library… please keep this page open.");
+ $("downloadBible").disabled=true;
+ try{
+  const response=await fetch(KJV_URL,{cache:"no-store"});
+  if(!response.ok)throw new Error("Download server returned HTTP "+response.status);
+  const data=await response.json();
+  if(!validBible(data))throw new Error("The downloaded file did not match the expected KJV data structure.");
+  await storePut("data",data,"kjv");bible=data;afterBibleReady();
+  status("KJV downloaded and saved on this device. Offline reading is ready.");
+ }catch(e){
+  status("KJV download failed: "+e.message+". You can retry or import the KJV JSON file manually.");
+  $("bibleInfo").textContent="Download failed. Manual fallback: download kjv.json from https://offlinebible.org/download/ on this device, then tap Import KJV JSON. The imported library is stored locally.";
+ }finally{$("downloadBible").disabled=false;}
+}
+function afterBibleReady(){
+ $("bibleInfo").textContent="KJV library is available on this device. It is stored locally in this browser and remains available offline unless browser site data is cleared.";
+ $("bookSelect").innerHTML=BOOKS.map(b=>`<option value="${b[0]}">${b[1]}</option>`).join("");
+ $("loadChapter").click();
+}
+function chapterVerses(code,chapter){const book=bible&&bible[code];return book&&book[chapter-1]||null;}
+function loadChapter(){
+ if(!bible){status("Download or import the KJV library first.");return;}
+ const code=$("bookSelect").value||"GEN",chapter=Math.max(1,Number($("chapterInput").value)||1);
+ const meta=BOOKS.find(b=>b[0]===code);if(!meta||chapter>meta[2]){status("Chapter number is outside this book's range.");return;}
+ const verses=chapterVerses(code,chapter);if(!Array.isArray(verses)){status("This chapter is missing or malformed in the imported file.");return;}
+ $("chapterInput").value=chapter;
+ $("chapterView").innerHTML=`<h3>${meta[1]} ${chapter} (KJV)</h3>`+verses.map((v,i)=>`<p class="verse"><sup class="vnum">${i+1}</sup>${escapeHTML(v).replace(/¶/g,"")}</p>`).join("");
+ status(`Loaded ${meta[1]} ${chapter}.`);
+}
+function findBookByName(name){const normalized=name.toLowerCase().replace(/\./g,"").replace(/\s+/g," ").trim();return BOOKS.find(b=>b[1].toLowerCase()===normalized)||BOOKS.find(b=>b[1].toLowerCase().replace(/\s/g,"")===normalized.replace(/\s/g,""));}
+function getPassage(ref){
+ if(!bible)return null;
+ const m=String(ref).trim().match(/^(.+?)\s+(\d+)(?::(\d+)(?:\s*[-–]\s*(\d+))?)?$/);
+ if(!m)return null;
+ const book=findBookByName(m[1]);if(!book)return null;
+ const ch=Number(m[2]),start=Number(m[3]||1),end=Number(m[4]||start);
+ const verses=chapterVerses(book[0],ch);if(!verses||start<1||end<start||end>verses.length)return null;
+ return {text:verses.slice(start-1,end).map((v,i)=>`${book[1]} ${ch}:${start+i} ${v}`).join("\n"),book:book[1],chapter:ch};
+}
+function runSearch(){
+ if(!bible){status("Download or import KJV first.");return;}
+ const term=$("bibleSearch").value.trim().toLowerCase();if(term.length<2){$("bibleResults").innerHTML="";return;}
+ const hits=[];
+ outer:for(const b of BOOKS){for(let c=0;c<b[2];c++){const verses=bible[b[0]]&&bible[b[0]][c]||[];for(let v=0;v<verses.length;v++){if(String(verses[v]).toLowerCase().includes(term)){hits.push({ref:`${b[1]} ${c+1}:${v+1}`,text:verses[v]});if(hits.length>=100)break outer;}}}}
+ $("bibleResults").innerHTML=hits.length?hits.map(h=>`<div class="result"><strong>${escapeHTML(h.ref)}</strong><div>${escapeHTML(h.text)}</div><button class="secondary" data-ref="${escapeHTML(h.ref)}">Use in Study</button></div>`).join(""):"<p class='muted'>No matches found.</p>";
+}
+function profileText(){return `INTERPRETIVE METHOD:\n${$("profileMethod").value}\n\nDOCTRINAL FRAMEWORK:\n${$("profileDoctrine").value}\n\nSTYLE:\n${$("profileStyle").value}`;}
+function studyData(){return {title:$("studyTitle").value,reference:$("studyRef").value,passage:$("studyText").value,context:$("studyContext").value,observations:$("studyObservations").value,answers:QUESTIONS.map((q,i)=>({question:q,answer:$("q"+i)?.value||""})).filter(x=>x.answer.trim())};}
+function buildStudyPrompt(){
+ const s=studyData();
+ const answerText=s.answers.map((a,i)=>`${i+1}. ${a.question}\n${a.answer}`).join("\n\n");
+ return `You are assisting with a careful biblical exegesis study. Analyze the passage using the KJV and the grammatical-historical method. Do not invent facts, quotations, Greek/Hebrew forms, parsing, lexical definitions, historical details, manuscript evidence, or citations. If uncertain, say so and identify what must be checked in a reliable source.\n\n${profileText()}\n\nSTUDY:\nTitle: ${s.title}\nPassage: ${s.reference}\nKJV TEXT:\n${s.passage}\n\nHISTORICAL / LITERARY CONTEXT:\n${s.context}\n\nINITIAL OBSERVATIONS:\n${s.observations}\n\n13-QUESTION OBSERVATION NOTES:\n${answerText}\n\nREQUIRED OUTPUT:\n1. Passage boundaries and literary context.\n2. Historical setting, author, audience, and purpose—with confidence levels and no unsupported claims.\n3. Verse-by-verse grammatical and syntactical observations.\n4. Key terms and original-language notes only when verifiable; distinguish transliteration, lemma, morphology, and semantic range.\n5. Structure and flow of thought.\n6. Main idea / author's intended meaning.\n7. Cross-references with explanation of their relevance.\n8. Doctrinal synthesis: distinguish explicit statements, necessary implications, and broader theological conclusions.\n9. Common misinterpretations and why the context does not support them.\n10. Practical application for believers and the local church.\n11. A concise exegetical summary.\nCite references for claims. Do not treat application as the original meaning.`;
+}
+function fillQuestions(){
+ $("questionList").innerHTML=QUESTIONS.map((q,i)=>`<div class="question"><strong>${i+1}. ${escapeHTML(q)}</strong><textarea id="q${i}" rows="2" placeholder="Write your observation or answer..."></textarea></div>`).join("");
+}
+function setOutput(id,value){$(id).value=value;status("Prompt prepared. Review it before copying.");}
+async function copyText(value){try{await navigator.clipboard.writeText(value);status("Copied to clipboard.");return true;}catch(e){status("Clipboard access was blocked. Select and copy the text manually.");return false;}}
+async function handoff(value){
+  // Open during the original click event to reduce popup-blocker problems.
+  window.open("https://chatgpt.com/","_blank","noopener,noreferrer");
+  const ok=await copyText(value);
+  if(ok)status("Prompt copied. ChatGPT opened; choose your conversation and paste the prompt.");
+  else status("ChatGPT opened. Clipboard access was blocked; copy the prepared prompt manually.");
+}
+async function saveProfile(){await storePut("data",{method:$("profileMethod").value,doctrine:$("profileDoctrine").value,style:$("profileStyle").value},"profile");status("Study profile saved on this device.");}
+async function loadProfile(){const p=await storeGet("data","profile");if(p){$("profileMethod").value=p.method||$("profileMethod").value;$("profileDoctrine").value=p.doctrine||$("profileDoctrine").value;$("profileStyle").value=p.style||$("profileStyle").value;}}
+async function saveStudy(){
+ const s=studyData();if(!s.reference&&!s.title){status("Enter at least a study title or passage reference before saving.");return;}
+ const record={...s,id:Date.now(),updated:new Date().toISOString()};
+ await storePut("studies",record);status("Study saved locally.");renderSaved();
+}
+async function renderSaved(){
+ const items=(await storeAll("studies")).sort((a,b)=>b.id-a.id);
+ $("savedList").innerHTML=items.length?items.map(s=>`<div class="saved-item"><strong>${escapeHTML(s.title||"Untitled study")}</strong><div>${escapeHTML(s.reference||"No passage reference")} · ${escapeHTML(new Date(s.updated).toLocaleString())}</div><button class="secondary" data-open="${s.id}">Open</button><button class="secondary" data-delete="${s.id}">Delete</button></div>`).join(""):"<p class='muted'>No saved studies yet.</p>";
+}
+function loadStudy(s){$("studyTitle").value=s.title||"";$("studyRef").value=s.reference||"";$("studyText").value=s.passage||"";$("studyContext").value=s.context||"";$("studyObservations").value=s.observations||"";for(const a of s.answers||[]){const i=QUESTIONS.indexOf(a.question);if(i>=0&&$("q"+i))$("q"+i).value=a.answer;}document.querySelector('[data-tab="study"]').click();status("Study loaded.");}
+async function exportAll(){const items=await storeAll("studies");const blob=new Blob([JSON.stringify({format:"BibleExegesisStudies",version:"2.1",studies:items},null,2)],{type:"application/json"});downloadBlob(blob,"bible-exegesis-studies.json");}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportCurrent(){const s=studyData();const text=`${s.title||"Bible Study"}\n${s.reference}\n\nKJV TEXT\n${s.passage}\n\nCONTEXT\n${s.context}\n\nOBSERVATIONS\n${s.observations}\n\n13 QUESTIONS\n${s.answers.map(a=>a.question+"\n"+a.answer).join("\n\n")}`;downloadBlob(new Blob([text],{type:"text/plain;charset=utf-8"}),(s.title||"bible-study").replace(/[^a-z0-9-_]+/gi,"_")+".txt");}
+async function importBible(file){
+ try{status("Reading imported KJV JSON…");const data=JSON.parse(await file.text());if(!validBible(data))throw new Error("File does not match the expected 66-book KJV structure.");await storePut("data",data,"kjv");bible=data;afterBibleReady();status("KJV JSON imported and saved for offline use.");}
+ catch(e){status("KJV import failed: "+e.message);}
+}
+async function importStudies(file){
+ try{const parsed=JSON.parse(await file.text());const items=Array.isArray(parsed)?parsed:parsed.studies;if(!Array.isArray(items))throw new Error("No studies array found.");for(const s of items){if(s&&s.id)await storePut("studies",s);}await renderSaved();status("Study import complete.");}
+ catch(e){status("Study import failed: "+e.message);}
+}
+function wordPrompt(){
+ return `Prepare a cautious Greek/Hebrew word study. Do not guess missing data. Verify the lemma, script, Strong's number, morphology, and lexical claims; clearly identify the source used and distinguish lexical range from contextual meaning.\n\nWord: ${$("wordTerm").value}\nLanguage: ${$("wordLang").value}\nOriginal script: ${$("wordOriginal").value}\nIdentifier: ${$("wordStrong").value}\nParsing: ${$("wordParsing").value}\nLexical source supplied: ${$("wordSource").value}\nContext: ${$("wordContext").value}\n\nExplain: (1) verified form and parsing, (2) root/derivation only if established, (3) semantic range with lexicon citations, (4) usage in the immediate passage, (5) relevant usage by the same author and elsewhere, (6) syntactical contribution, (7) translation considerations, and (8) exegetical conclusion. Do not commit an etymological fallacy.`;
+}
+function doctrinePrompt(){
+ return `Analyze the doctrinal question by beginning with the immediate passage and its literary-historical context. Use KJV references and explain how each cross-reference contributes. Distinguish explicit teaching, necessary implication, theological synthesis, and disputed inference. Present serious alternative interpretations fairly, then evaluate them from the text. Do not force a doctrinal system onto the passage or invent source citations.\n\nDoctrinal topic: ${$("doctrineTopic").value}\nQuestion / passage: ${$("doctrineQuestion").value}\n\nSTUDY FRAMEWORK:\n${profileText()}\n\nProvide: context, exegesis, key terms and grammar, cross-references, doctrinal conclusion, possible objections, and pastoral application.`;
+}
+function sermonPrompt(){
+ return `Create a Bible teaching outline based on the passage below. First establish the author's intended meaning through grammatical-historical exegesis. Do not invent a KJV quotation or add unsupported historical / Greek / Hebrew claims. Quote KJV text in English even if the lesson language is Taglish.\n\nPassage: ${$("sermonRef").value}\nAudience: ${$("sermonAudience").value}\nFormat: ${$("sermonFormat").value}\nLanguage: ${$("sermonLanguage").value}\nTeaching aim: ${$("sermonAim").value}\n\nFramework:\n${profileText()}\n\nOutput: title, theme, aim, context, key verse, introduction, clear main points with verse-by-verse explanation, supporting cross-references, illustrations only where appropriate, application, conclusion, and discussion questions if suitable for the audience.`;
+}
+function initTabs(){
+ document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===btn));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===btn.dataset.tab));}));
+}
+function initEvents(){
+ $("downloadBible").addEventListener("click",downloadBible);
+ $("importBibleBtn").addEventListener("click",()=>$("importBibleFile").click());
+ $("importBibleFile").addEventListener("change",e=>{if(e.target.files[0])importBible(e.target.files[0]);});
+ $("loadChapter").addEventListener("click",loadChapter);
+ $("bookSelect").addEventListener("change",()=>{$("chapterInput").value=1;loadChapter();});
+ $("bibleSearch").addEventListener("input",runSearch);
+ $("bibleResults").addEventListener("click",e=>{const b=e.target.closest("[data-ref]");if(b){$("studyRef").value=b.dataset.ref;$("studyText").value=getPassage(b.dataset.ref)?.text||b.parentElement.innerText;document.querySelector('[data-tab="study"]').click();}});
+ $("buildPrompt").addEventListener("click",()=>setOutput("promptOutput",buildStudyPrompt()));
+ $("saveStudy").addEventListener("click",saveStudy);$("exportTxt").addEventListener("click",exportCurrent);
+ $("copyPrompt").addEventListener("click",()=>handoff($("promptOutput").value||buildStudyPrompt()));
+ $("copyOnly").addEventListener("click",()=>copyText($("promptOutput").value||buildStudyPrompt()));
+ $("prepareChatGPT").addEventListener("click",()=>{
+  const type=$("chatPromptType").value;
+  const prompts={study:buildStudyPrompt(),word:wordPrompt(),doctrine:doctrinePrompt(),sermon:sermonPrompt()};
+  $("chatgptPrompt").value=prompts[type]||buildStudyPrompt();
+  status("ChatGPT prompt prepared. Review it before copying.");
+ });
+ $("copyOpenChatGPT").addEventListener("click",()=>{
+  const value=$("chatgptPrompt").value||buildStudyPrompt();
+  $("chatgptPrompt").value=value;
+  handoff(value);
+ });
+ $("copyChatGPTOnly").addEventListener("click",()=>{
+  const value=$("chatgptPrompt").value||buildStudyPrompt();
+  $("chatgptPrompt").value=value;
+  copyText(value);
+ });
+ $("questionsToPrompt").addEventListener("click",()=>{setOutput("promptOutput",buildStudyPrompt());document.querySelector('[data-tab="study"]').click();});
+ $("wordPrompt").addEventListener("click",()=>setOutput("wordOutput",wordPrompt()));
+ $("copyWordPrompt").addEventListener("click",()=>copyText($("wordOutput").value||wordPrompt()));
+ $("doctrinePrompt").addEventListener("click",()=>setOutput("doctrineOutput",doctrinePrompt()));
+ $("copyDoctrinePrompt").addEventListener("click",()=>copyText($("doctrineOutput").value||doctrinePrompt()));
+ $("sermonPrompt").addEventListener("click",()=>setOutput("sermonOutput",sermonPrompt()));
+ $("copySermonPrompt").addEventListener("click",()=>copyText($("sermonOutput").value||sermonPrompt()));
+ $("saveProfile").addEventListener("click",saveProfile);
+ $("exportAll").addEventListener("click",exportAll);
+ $("importStudiesBtn").addEventListener("click",()=>$("importStudiesFile").click());
+ $("importStudiesFile").addEventListener("change",e=>{if(e.target.files[0])importStudies(e.target.files[0]);});
+ $("savedList").addEventListener("click",async e=>{const o=e.target.closest("[data-open]"),d=e.target.closest("[data-delete]");if(o){const s=(await storeAll("studies")).find(x=>String(x.id)===o.dataset.open);if(s)loadStudy(s);}if(d){const tx=db.transaction("studies","readwrite");tx.objectStore("studies").delete(Number(d.dataset.delete));tx.oncomplete=renderSaved;}});
+}
+async function init(){
+ try{
+  if(!("indexedDB" in window))throw new Error("This browser does not support IndexedDB.");
+  await openDB();fillQuestions();initTabs();initEvents();await loadProfile();await renderSaved();
+  const hasBible=await loadBibleFromDB();if(hasBible){afterBibleReady();status("KJV library loaded from this device. Offline reading is ready.");}
+  else status("Ready. Download the KJV library once to enable offline Bible reading.");
+  if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+ }catch(e){status("Startup error: "+e.message);}
+}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").classList.remove("hidden");});
+$("installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBtn").classList.add("hidden");});
+init();
+})();

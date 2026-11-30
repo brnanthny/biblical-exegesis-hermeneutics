@@ -1,0 +1,6 @@
+KJV TEXT ATTRIBUTION / RIGHTS NOTE
+The KJV text is fetched from Offline Bible, which identifies the text as unchanged from eBible.org and states that the KJV is public domain outside the United Kingdom. UK Crown rights restrictions may apply. See:
+https://offlinebible.org/download/
+https://ebible.org/eng-kjv/
+
+This project does not redistribute the KJV corpus inside the ZIP; the app downloads it on first use or accepts a user-imported JSON file. The application code is provided for personal use and adaptation.

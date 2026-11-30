@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172b4d">
+<meta name="description" content="Biblical Exegesis and Hermeneutics Study Assistant">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css?v=2.1.1">
+<title>Biblical Exegesis Study Assistant 2.1.1</title>
+</head>
+<body>
+<header class="topbar">
+  <div><div class="eyebrow">KJV • Grammatical-Historical Method</div><h1>Biblical Exegesis Study Assistant</h1><div class="sub">Android PWA · Version 2.1.1</div></div>
+  <button id="installBtn" class="secondary small hidden">Install</button>
+</header>
+<div id="status" class="status" role="status">Ready. KJV library has not been downloaded yet.</div>
+<nav class="tabs" aria-label="Main sections">
+  <button class="tab active" data-tab="study">Study</button>
+  <button class="tab" data-tab="bible">KJV Bible</button>
+  <button class="tab" data-tab="questions">13 Questions</button>
+  <button class="tab" data-tab="words">Greek / Hebrew</button>
+  <button class="tab" data-tab="doctrine">Doctrine</button>
+  <button class="tab" data-tab="sermon">Sermon Builder</button>
+  <button class="tab" data-tab="profile">Study Profile</button>
+  <button class="tab" data-tab="chatgpt">ChatGPT</button>
+  <button class="tab" data-tab="saved">Saved</button>
+</nav>
+<main>
+<section id="study" class="panel active">
+  <div class="panel-head"><div><h2>Exegetical Study Workspace</h2><p>Observe the passage before moving to interpretation and application.</p></div></div>
+  <div class="grid two">
+    <label>Study title<input id="studyTitle" placeholder="e.g., The Compassion of Christ"></label>
+    <label>Passage reference<input id="studyRef" placeholder="Matthew 9:35-38"></label>
+  </div>
+  <label>Primary KJV passage<textarea id="studyText" rows="5" placeholder="Load the passage from the KJV Bible tab or paste the KJV text here."></textarea></label>
+  <div class="grid two">
+    <label>Historical / literary context<textarea id="studyContext" rows="3" placeholder="Author, audience, setting, surrounding context..."></textarea></label>
+    <label>Initial observations<textarea id="studyObservations" rows="3" placeholder="Repeated words, contrasts, commands, connectors, structure..."></textarea></label>
+  </div>
+  <div class="actions">
+    <button id="buildPrompt" class="primary">Generate Exegesis Prompt</button>
+    <button id="saveStudy" class="secondary">Save Study</button>
+    <button id="exportTxt" class="secondary">Export TXT</button>
+  </div>
+  <div class="note">AI use: Generate a carefully constrained prompt, then send it to ChatGPT using the ChatGPT handoff. The app does not claim that AI-generated lexical or historical details are verified.</div>
+  <label>Generated study prompt<textarea id="promptOutput" rows="8" readonly placeholder="Your structured study prompt will appear here."></textarea></label>
+  <div class="actions"><button id="copyPrompt" class="primary">Copy Prompt &amp; Open ChatGPT</button><button id="copyOnly" class="secondary">Copy Only</button></div>
+</section>
+
+<section id="bible" class="panel">
+  <div class="panel-head"><div><h2>KJV Bible Library</h2><p>Download once, then keep the complete KJV on this device for offline reading.</p></div></div>
+  <div class="actions">
+    <button id="downloadBible" class="primary">Download / Update KJV</button>
+    <button id="importBibleBtn" class="secondary">Import KJV JSON</button>
+    <input id="importBibleFile" type="file" accept=".json,application/json" class="hidden">
+  </div>
+  <div id="bibleInfo" class="note">The KJV corpus is downloaded from Offline Bible / eBible.org on first use (about 4.1 MB). An internet connection is required for the first download. It is then stored in this browser's IndexedDB.</div>
+  <div class="grid three">
+    <label>Book<select id="bookSelect"><option value="">Select book</option></select></label>
+    <label>Chapter<input id="chapterInput" type="number" min="1" value="1"></label>
+    <label>&nbsp;<button id="loadChapter" class="secondary full">Load Chapter</button></label>
+  </div>
+  <label>Search KJV<input id="bibleSearch" placeholder="Search a word or phrase (e.g., compassion)"></label>
+  <div id="bibleResults" class="results"></div>
+  <article id="chapterView" class="scripture"><p class="muted">Download or import the KJV library, then select a book and chapter.</p></article>
+</section>
+
+<section id="questions" class="panel">
+  <h2>The 13 Exegesis Questions</h2>
+  <p class="muted">Use these as an observation-to-application workflow. Answers should be grounded in the passage and its context.</p>
+  <div id="questionList"></div>
+  <button id="questionsToPrompt" class="primary">Add Answers to Study Prompt</button>
+</section>
+
+<section id="words" class="panel">
+  <h2>Greek and Hebrew Word Study</h2>
+  <p class="muted">A research worksheet—not an automatic lexicon. Verify original-language forms, parsing, and definitions against reliable editions and lexicons.</p>
+  <div class="grid two">
+    <label>Word / transliteration<input id="wordTerm" placeholder="e.g., splagchnizomai"></label>
+    <label>Language<select id="wordLang"><option>Greek</option><option>Hebrew</option><option>Aramaic</option></select></label>
+    <label>Original script<input id="wordOriginal" placeholder="Enter verified Greek / Hebrew form"></label>
+    <label>Strong's / lexical identifier<input id="wordStrong" placeholder="e.g., G4697"></label>
+    <label>Parsing / morphology<input id="wordParsing" placeholder="e.g., present active participle"></label>
+    <label>Lexical source<input id="wordSource" placeholder="Lexicon / grammar / edition"></label>
+  </div>
+  <label>Contextual observations<textarea id="wordContext" rows="4" placeholder="Syntax, semantic range, immediate context, usage in the author..."></textarea></label>
+  <button id="wordPrompt" class="primary">Build Word-Study Prompt</button>
+  <label>Word-study prompt<textarea id="wordOutput" rows="7" readonly></textarea></label>
+  <button id="copyWordPrompt" class="secondary">Copy Word-Study Prompt</button>
+</section>
+
+<section id="doctrine" class="panel">
+  <h2>Doctrinal Analysis</h2>
+  <p class="muted">Evaluate the text first, then compare doctrinal conclusions with the whole counsel of Scripture. This profile reflects the selected study framework and is not a substitute for textual argument.</p>
+  <label>Doctrine / topic<select id="doctrineTopic">
+    <option>Salvation: grace, faith, repentance, and the new birth</option><option>Security of the believer</option><option>The Person and work of Christ</option><option>The Trinity and monotheism</option><option>The Holy Spirit</option><option>The local New Testament church</option><option>Baptism and the Lord's Supper</option><option>Church authority and perpetuity</option><option>Creation and the Fall</option><option>Second Coming and premillennialism</option><option>Angels, Satan, and spiritual beings</option><option>Christian living and sanctification</option><option>Other / passage-specific doctrine</option>
+  </select></label>
+  <label>Passage and doctrinal question<textarea id="doctrineQuestion" rows="4" placeholder="Enter the text and the doctrinal issue to examine."></textarea></label>
+  <button id="doctrinePrompt" class="primary">Build Doctrinal Analysis Prompt</button>
+  <label>Prompt<textarea id="doctrineOutput" rows="7" readonly></textarea></label>
+  <button id="copyDoctrinePrompt" class="secondary">Copy Doctrinal Prompt</button>
+</section>
+
+<section id="sermon" class="panel">
+  <h2>Sermon and Lesson Builder</h2>
+  <div class="grid two">
+    <label>Passage<input id="sermonRef" placeholder="e.g., Ephesians 2:8-10"></label>
+    <label>Audience<select id="sermonAudience"><option>Church congregation</option><option>Sunday School - Beginners</option><option>Sunday School - Advanced</option><option>New members / visitors</option><option>Youth fellowship</option><option>Evangelistic meeting</option></select></label>
+    <label>Format<select id="sermonFormat"><option>Expository sermon</option><option>Sunday School lesson</option><option>Devotional</option><option>Topical Bible study</option><option>Interactive lesson</option></select></label>
+    <label>Language<select id="sermonLanguage"><option>English</option><option>Taglish (KJV quotations remain English)</option><option>Filipino</option></select></label>
+  </div>
+  <label>Teaching aim<textarea id="sermonAim" rows="3" placeholder="What should listeners understand, believe, or do?"></textarea></label>
+  <button id="sermonPrompt" class="primary">Build Sermon / Lesson Prompt</button>
+  <label>Prompt<textarea id="sermonOutput" rows="8" readonly></textarea></label>
+  <button id="copySermonPrompt" class="secondary">Copy Sermon Prompt</button>
+</section>
+
+<section id="profile" class="panel">
+  <h2>Study Profile and Interpretation Settings</h2>
+  <p class="muted">Saved on this device and included in prompts. Edit these settings if another person uses this installation.</p>
+  <label>Preferred interpretive method<textarea id="profileMethod" rows="3">Grammatical-historical interpretation: establish the meaning intended by the human author in the original historical and literary setting; examine grammar, syntax, genre, context, and canonical context.</textarea></label>
+  <label>Doctrinal framework<textarea id="profileDoctrine" rows="5">Conservative Missionary Baptist framework. KJV as the primary English Bible. Trinitarian monotheism; salvation by grace through faith with repentance; eternal security; believer's baptism by immersion under New Testament church authority; local church authority and perpetuity; church-membership-restricted Lord's Supper; cessationist understanding of sign gifts; premillennial return of Christ; literal six-day creation; biblical marriage between one man and one woman. Do not force these conclusions onto a passage; show the textual evidence and distinguish exegesis from doctrinal synthesis.</textarea></label>
+  <label>Language and output preferences<textarea id="profileStyle" rows="3">English or Taglish as requested. Quote KJV Scripture in English. Use clear headings, detailed verse-by-verse reasoning, and practical teaching applications.</textarea></label>
+  <button id="saveProfile" class="primary">Save Study Profile</button>
+</section>
+
+<section id="chatgpt" class="panel">
+  <h2>ChatGPT Study Assistant</h2>
+  <p class="muted">Prepare a prompt in this app, copy it, and open ChatGPT. Then choose your existing Bible-study conversation and paste the prompt. This is a manual handoff; it does not sign in to ChatGPT or access your chat history.</p>
+  <label>Prompt to send
+    <select id="chatPromptType">
+      <option value="study">Exegetical study</option>
+      <option value="word">Greek / Hebrew word study</option>
+      <option value="doctrine">Doctrinal analysis</option>
+      <option value="sermon">Sermon / lesson</option>
+    </select>
+  </label>
+  <div class="actions">
+    <button id="prepareChatGPT" class="primary">Prepare Prompt</button>
+    <button id="copyOpenChatGPT" class="primary">Copy Prompt &amp; Open ChatGPT</button>
+    <button id="copyChatGPTOnly" class="secondary">Copy Only</button>
+  </div>
+  <label>Prepared prompt<textarea id="chatgptPrompt" rows="12" placeholder="Choose a prompt type and tap Prepare Prompt." readonly></textarea></label>
+  <div class="note">Complete the relevant study fields first. No API key or paid API is required for this handoff. ChatGPT usage is subject to your account and plan limits.</div>
+</section>
+
+<section id="saved" class="panel">
+  <h2>Saved Studies</h2>
+  <p class="muted">Studies and profile data are stored locally in this browser on this device. They do not automatically sync to other devices.</p>
+  <div class="actions"><button id="exportAll" class="secondary">Export All Studies (JSON)</button><button id="importStudiesBtn" class="secondary">Import Studies</button><input id="importStudiesFile" type="file" accept=".json,application/json" class="hidden"></div>
+  <div id="savedList" class="results"></div>
+</section>
+</main>
+<footer><span>Biblical Exegesis Study Assistant 2.1.1</span><span>Local-first · KJV · No paid API required</span></footer>
+<script src="app.js?v=2.1.1" defer></script>
+</body>
+</html>

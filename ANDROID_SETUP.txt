@@ -1,0 +1,20 @@
+ANDROID QUICK SETUP — VERSION 2.1
+
+1. Publish the extracted app files to GitHub Pages over HTTPS.
+2. Open the published URL in Chrome on your Infinix NOTE 50.
+3. Tap "Download / Update KJV" and wait for the success message.
+4. Install using Chrome menu > Add to Home screen / Install app.
+5. Open the installed app. Confirm the KJV loads without internet by enabling Airplane mode.
+6. Test:
+   - KJV: Genesis 1, Psalm 23, Matthew 9, John 3, Revelation 22.
+   - Search: "compassion", "grace", "faith".
+   - Study: enter Matthew 9:35-38; load text if needed; generate prompt.
+   - 13 Questions: add answers and send them to Study prompt.
+   - Greek/Hebrew: create a word-study prompt.
+   - Doctrine and Sermon Builder: create prompts.
+   - Save a study, close/reopen app, confirm it remains.
+   - Export All Studies, then import the JSON backup.
+   - ChatGPT: tap Copy Prompt & Open ChatGPT; paste into the intended chat.
+7. Do not delete Version 1.0 until all checks pass.
+
+The app is local-first but not an offline LLM. It does not embed Ollama or a language model. ChatGPT handoff requires internet and manual paste.
