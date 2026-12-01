@@ -50,3 +50,9 @@ TROUBLESHOOTING
 - If offline reading fails after download: open the app online once, confirm KJV status says saved locally, then close and reopen the installed app.
 
 This software is provided as a study aid. Always verify biblical quotations, original-language claims, and historical assertions against reliable sources.
+
+
+VERSION 2.2.0 - GREEK & HEBREW CONCORDANCE MODULE
+A new Concordance tab has been added. It supports local JSON dataset import, offline searching by lemma, original form, transliteration, Strong's number, or English gloss, occurrence details, and source/edition display.
+The module includes a link to STEP Bible for online consultation. This release does NOT bundle STEP Bible datasets or claim that the local concordance is populated. Use the supplied CONCORDANCE-DATA-FORMAT.json as the import format reference only; its sample entry is illustrative.
+See LICENSE-NOTES.txt for source and attribution notes. Check the license of each dataset before importing or redistributing it.

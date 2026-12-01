@@ -4,3 +4,14 @@ https://offlinebible.org/download/
 https://ebible.org/eng-kjv/
 
 This project does not redistribute the KJV corpus inside the ZIP; the app downloads it on first use or accepts a user-imported JSON file. The application code is provided for personal use and adaptation.
+
+
+VERSION 2.2 CONCORDANCE DATA NOTICE
+The application interface does not bundle STEPBible lexical or morphology datasets.
+Users may import compatible datasets only after verifying redistribution/use rights.
+Potential sources:
+- STEPBible Data: https://github.com/STEPBible/STEPBible-Data (repository states CC BY 4.0; credit "STEP Bible" linked to https://www.stepbible.org/).
+- Open Scriptures Hebrew Bible: https://github.com/openscriptures/morphhb (lemma/morphology data CC BY 4.0; credit Open Scriptures Hebrew Bible Project).
+- MorphGNT projects: https://github.com/morphgnt (check the specific repository and dataset license; licenses differ by project).
+Do not assume all resources on those repositories share one license. Preserve source, edition, license, and attribution with imported data.
+The included CONCORDANCE-DATA-FORMAT.json is a schema example, not an actual lexical dataset. Its example entry is illustrative and must not be treated as an authoritative lexicon result.

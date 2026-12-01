@@ -8,12 +8,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.1.2">
-<title>Biblical Exegesis Study Assistant 2.1.2</title>
+<link rel="stylesheet" href="styles.css?v=2.2.0">
+<title>Biblical Exegesis Study Assistant 2.2.0</title>
 </head>
 <body>
 <header class="topbar">
-  <div><div class="eyebrow">KJV • Grammatical-Historical Method</div><h1>Biblical Exegesis Study Assistant</h1><div class="sub">Android PWA · Version 2.1.2</div></div>
+  <div><div class="eyebrow">KJV • Grammatical-Historical Method</div><h1>Biblical Exegesis Study Assistant</h1><div class="sub">Android PWA · Version 2.2.0</div></div>
   <button id="installBtn" class="secondary small hidden">Install</button>
 </header>
 <div id="status" class="status" role="status">Ready. KJV library has not been downloaded yet.</div>
@@ -22,6 +22,7 @@
   <button class="tab" data-tab="bible">KJV Bible</button>
   <button class="tab" data-tab="questions">13 Questions</button>
   <button class="tab" data-tab="words">Greek / Hebrew</button>
+  <button class="tab" data-tab="concordance">Concordance</button>
   <button class="tab" data-tab="doctrine">Doctrine</button>
   <button class="tab" data-tab="sermon">Sermon Builder</button>
   <button class="tab" data-tab="profile">Study Profile</button>
@@ -92,6 +93,35 @@
   <button id="copyWordPrompt" class="secondary">Copy Word-Study Prompt</button>
 </section>
 
+
+<section id="concordance" class="panel">
+  <div class="panel-head"><div><h2>Greek &amp; Hebrew Concordance</h2><p>STEP Bible-inspired original-language research with local datasets and online reference access.</p></div></div>
+  <div class="note"><strong>Data status:</strong> This release includes the concordance interface and local dataset importer. It does not bundle the STEP Bible datasets yet. Import a properly licensed dataset in the supported JSON format, or consult STEP Bible online. Dataset source and edition are displayed with each result.</div>
+  <div class="grid two">
+    <label>Language<select id="concLanguage"><option value="Greek">Greek New Testament</option><option value="Hebrew">Hebrew Old Testament</option><option value="Aramaic">Biblical Aramaic</option></select></label>
+    <label>Search field<select id="concField"><option value="any">All fields</option><option value="lemma">Lemma</option><option value="original">Original form</option><option value="transliteration">Transliteration</option><option value="strongs">Strong's number</option><option value="gloss">English gloss</option></select></label>
+  </div>
+  <label>Search word, lemma, transliteration, or Strong's number<input id="concSearch" placeholder="e.g., περιπατέω, peripateō, G4043"></label>
+  <div class="actions">
+    <button id="concFind" class="primary">Search Offline Database</button>
+    <button id="concImportBtn" class="secondary">Import Concordance JSON</button>
+    <input id="concImportFile" type="file" accept=".json,application/json" class="hidden">
+    <button id="concExportFormat" class="secondary">Download Data Format</button>
+    <a class="secondary" href="https://www.stepbible.org/" target="_blank" rel="noopener">Open STEP Bible Online</a>
+  </div>
+  <div id="concInfo" class="note">No concordance dataset has been imported. The online reference remains available.</div>
+  <div id="concResults" class="results"></div>
+  <div id="concDetail" class="scripture"><p class="muted">Select a search result to inspect its lemma, morphology, lexical information, occurrences, and source notes.</p></div>
+  <h3>Word-study workflow</h3>
+  <ol>
+    <li>Identify the actual inflected form in the selected verse.</li>
+    <li>Confirm its lemma and morphological parsing from the dataset.</li>
+    <li>Examine the lexical gloss and semantic range without assuming every sense applies.</li>
+    <li>Compare documented occurrences and the immediate literary context.</li>
+    <li>State the author's intended meaning, distinguishing evidence from inference.</li>
+  </ol>
+</section>
+
 <section id="doctrine" class="panel">
   <h2>Doctrinal Analysis</h2>
   <p class="muted">Evaluate the text first, then compare doctrinal conclusions with the whole counsel of Scripture. This profile reflects the selected study framework and is not a substitute for textual argument.</p>
@@ -154,7 +184,7 @@
   <div id="savedList" class="results"></div>
 </section>
 </main>
-<footer><span>Biblical Exegesis Study Assistant 2.1.2</span><span>Local-first · KJV · No paid API required</span></footer>
-<script src="app.js?v=2.1.2" defer></script>
+<footer><span>Biblical Exegesis Study Assistant 2.2.0</span><span>Local-first · KJV · No paid API required</span></footer>
+<script src="app.js?v=2.2.0" defer></script>
 </body>
 </html>

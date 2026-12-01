@@ -150,6 +150,62 @@ async function importStudies(file){
 function wordPrompt(){
  return `Prepare a cautious Greek/Hebrew word study. Do not guess missing data. Verify the lemma, script, Strong's number, morphology, and lexical claims; clearly identify the source used and distinguish lexical range from contextual meaning.\n\nWord: ${$("wordTerm").value}\nLanguage: ${$("wordLang").value}\nOriginal script: ${$("wordOriginal").value}\nIdentifier: ${$("wordStrong").value}\nParsing: ${$("wordParsing").value}\nLexical source supplied: ${$("wordSource").value}\nContext: ${$("wordContext").value}\n\nExplain: (1) verified form and parsing, (2) root/derivation only if established, (3) semantic range with lexicon citations, (4) usage in the immediate passage, (5) relevant usage by the same author and elsewhere, (6) syntactical contribution, (7) translation considerations, and (8) exegetical conclusion. Do not commit an etymological fallacy.`;
 }
+
+function validConcordance(data){
+ if(!data||typeof data!=="object"||!Array.isArray(data.entries))return false;
+ return data.entries.every(e=>e&&["Greek","Hebrew","Aramaic"].includes(e.language)&&typeof e.lemma==="string"&&e.lemma.trim());
+}
+let concordanceEntries=[];
+async function loadConcordance(){
+ const saved=await storeGet("data","concordance");
+ if(saved&&Array.isArray(saved.entries)){concordanceEntries=saved.entries;$("concInfo").textContent=`Offline concordance loaded: ${concordanceEntries.length} entries. Dataset: ${saved.datasetName||"Imported dataset"}.`;}
+}
+async function importConcordance(file){
+ try{
+  const data=JSON.parse(await file.text());
+  if(!validConcordance(data))throw new Error("Unsupported format. See CONCORDANCE-DATA-FORMAT.json.");
+  await storePut("data",data,"concordance");concordanceEntries=data.entries;
+  $("concInfo").textContent=`Imported ${data.entries.length} entries from ${data.datasetName||file.name}. Saved for offline use on this device.`;
+  $("concResults").innerHTML="";$("concDetail").innerHTML="<p class='muted'>Dataset imported. Search for a word or Strong's number.</p>";
+  status("Concordance dataset imported and saved offline.");
+ }catch(e){status("Concordance import failed: "+e.message);}
+}
+function concNorm(v){return String(v||"").normalize("NFC").toLocaleLowerCase().trim();}
+function searchConcordance(){
+ const lang=$("concLanguage").value,field=$("concField").value,q=concNorm($("concSearch").value);
+ if(!q){$("concResults").innerHTML="";return;}
+ const hits=concordanceEntries.filter(e=>{
+  if(e.language!==lang)return false;
+  const fields=field==="any"?["lemma","original","transliteration","strongs","gloss","definition"]: [field];
+  return fields.some(k=>concNorm(e[k]).includes(q));
+ }).slice(0,100);
+ $("concResults").innerHTML=hits.length?hits.map((e,i)=>`<div class="result"><strong>${escapeHTML(e.original||e.lemma)}</strong> <span class="muted">${escapeHTML(e.transliteration||"")}</span><div>${escapeHTML(e.lemma)} · ${escapeHTML(e.strongs||"No Strong's ID")} · ${escapeHTML(e.gloss||"")}</div><button class="secondary small" data-conc-index="${i}">Open word entry</button></div>`).join(""):"<p class='muted'>No matches in the imported offline dataset. Check spelling or consult the online reference.</p>";
+ window._concHits=hits;
+}
+function showConcordanceDetail(index){
+ const e=(window._concHits||[])[index];if(!e)return;
+ const occurrences=Array.isArray(e.occurrences)?e.occurrences:[];
+ const list=occurrences.length?occurrences.map(o=>`<li><strong>${escapeHTML(o.reference||"Reference not supplied")}</strong> — ${escapeHTML(o.form||"")} ${escapeHTML(o.parsing||"")}<br><span class="muted">${escapeHTML(o.translation||"")}</span>${o.edition?` <small>(${escapeHTML(o.edition)})</small>`:""}</li>`).join(""):"<li>No occurrence index supplied for this entry.</li>";
+ $("concDetail").innerHTML=`<h3>${escapeHTML(e.original||e.lemma)} <span class="muted">${escapeHTML(e.transliteration||"")}</span></h3>
+ <p><strong>Lemma:</strong> ${escapeHTML(e.lemma)} &nbsp; <strong>Identifier:</strong> ${escapeHTML(e.strongs||"Not supplied")}</p>
+ <p><strong>Gloss:</strong> ${escapeHTML(e.gloss||"Not supplied")}</p>
+ <p><strong>Part of speech:</strong> ${escapeHTML(e.partOfSpeech||"Not supplied")}</p>
+ <p><strong>Lexical definition:</strong><br>${escapeHTML(e.definition||"No definition supplied by this dataset.")}</p>
+ <p><strong>Occurrence-level morphology:</strong> ${escapeHTML(e.morphologyNote||"Consult individual occurrences; lemma-level parsing is not assumed.")}</p>
+ <h4>Biblical occurrences (${occurrences.length})</h4><ol>${list}</ol>
+ <p class="muted"><strong>Source:</strong> ${escapeHTML(e.source||"Not identified")} ${e.edition?` · Edition: ${escapeHTML(e.edition)}`:""}</p>
+ <button class="primary" id="concToChat">Prepare contextual word-study prompt</button>`;
+ $("concToChat").addEventListener("click",()=>{
+  const occ=occurrences.map(o=>`${o.reference||""}: ${o.form||""} ${o.parsing||""} ${o.translation||""}`).join("\n");
+  const prompt=`Conduct a grammatical-historical word study. Do not invent missing data. Distinguish lexical gloss, semantic range, morphology of each actual occurrence, and contextual meaning.\n\nLanguage: ${e.language}\nOriginal form: ${e.original||""}\nLemma: ${e.lemma}\nTransliteration: ${e.transliteration||""}\nIdentifier: ${e.strongs||""}\nGloss: ${e.gloss||""}\nDefinition: ${e.definition||""}\nPart of speech: ${e.partOfSpeech||""}\nSource/edition: ${e.source||""} / ${e.edition||""}\nOccurrences:\n${occ}\n\nExplain the form and parsing only where supplied, assess the word in its immediate passage context, compare relevant uses, and state what can and cannot be concluded. Identify any missing evidence.`;
+  $("chatgptPrompt").value=prompt;document.querySelector('[data-tab="chatgpt"]').click();status("Word-study prompt prepared. Review before sending to ChatGPT.");
+ });
+}
+function downloadConcordanceFormat(){
+ const template={format:"biblical-exegesis-concordance-v1",datasetName:"Example dataset - replace with properly licensed data",source:"Identify original source and attribution",license:"Identify license",entries:[{language:"Greek",original:"λόγος",lemma:"λόγος",transliteration:"logos",strongs:"G3056",gloss:"word; speech",partOfSpeech:"Noun",definition:"Illustrative placeholder only; not a lexical entry.",source:"Example only",edition:"Example edition",occurrences:[{reference:"John 1:1",form:"λόγος",parsing:"Nominative masculine singular",translation:"Word",edition:"Example edition"}]}]};
+ const blob=new Blob([JSON.stringify(template,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="CONCORDANCE-DATA-FORMAT.json";a.click();URL.revokeObjectURL(url);
+}
+
 function doctrinePrompt(){
  return `Analyze the doctrinal question by beginning with the immediate passage and its literary-historical context. Use KJV references and explain how each cross-reference contributes. Distinguish explicit teaching, necessary implication, theological synthesis, and disputed inference. Present serious alternative interpretations fairly, then evaluate them from the text. Do not force a doctrinal system onto the passage or invent source citations.\n\nDoctrinal topic: ${$("doctrineTopic").value}\nQuestion / passage: ${$("doctrineQuestion").value}\n\nSTUDY FRAMEWORK:\n${profileText()}\n\nProvide: context, exegesis, key terms and grammar, cross-references, doctrinal conclusion, possible objections, and pastoral application.`;
 }
@@ -161,6 +217,12 @@ function initTabs(){
 }
 function initEvents(){
  $("downloadBible").addEventListener("click",downloadBible);
+ $("concImportBtn").addEventListener("click",()=>$("concImportFile").click());
+ $("concImportFile").addEventListener("change",e=>{if(e.target.files[0])importConcordance(e.target.files[0]);});
+ $("concFind").addEventListener("click",searchConcordance);
+ $("concSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchConcordance();});
+ $("concExportFormat").addEventListener("click",downloadConcordanceFormat);
+ $("concResults").addEventListener("click",e=>{const b=e.target.closest("[data-conc-index]");if(b)showConcordanceDetail(Number(b.dataset.concIndex));});
  $("importBibleBtn").addEventListener("click",()=>$("importBibleFile").click());
  $("importBibleFile").addEventListener("change",e=>{if(e.target.files[0])importBible(e.target.files[0]);});
  $("loadChapter").addEventListener("click",loadChapter);
@@ -203,7 +265,7 @@ function initEvents(){
 async function init(){
  try{
   if(!("indexedDB" in window))throw new Error("This browser does not support IndexedDB.");
-  await openDB();fillQuestions();initTabs();initEvents();await loadProfile();await renderSaved();
+  await openDB();fillQuestions();initTabs();initEvents();await loadProfile();await loadConcordance();await renderSaved();
   const hasBible=await loadBibleFromDB();if(hasBible){afterBibleReady();status("KJV library loaded from this device. Offline reading is ready.");}
   else status("Ready. Download the KJV library once to enable offline Bible reading.");
   if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});

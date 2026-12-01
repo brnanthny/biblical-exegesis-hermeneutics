@@ -1,0 +1,29 @@
+{
+  "format": "biblical-exegesis-concordance-v1",
+  "datasetName": "Dataset name",
+  "source": "Original dataset URL / organization",
+  "license": "License identifier and URL",
+  "entries": [
+    {
+      "language": "Greek",
+      "original": "λόγος",
+      "lemma": "λόγος",
+      "transliteration": "logos",
+      "strongs": "G3056",
+      "gloss": "word; speech",
+      "partOfSpeech": "Noun",
+      "definition": "Definition from the identified source",
+      "source": "Source attribution",
+      "edition": "Textual edition",
+      "occurrences": [
+        {
+          "reference": "John 1:1",
+          "form": "λόγος",
+          "parsing": "Nominative masculine singular",
+          "translation": "Word",
+          "edition": "Edition identifier"
+        }
+      ]
+    }
+  ]
+}
