@@ -8,12 +8,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.2.0">
-<title>Biblical Exegesis Study Assistant 2.2.0</title>
+<link rel="stylesheet" href="styles.css?v=2.3.0">
+<title>Biblical Exegesis Study Assistant 2.3.0</title>
 </head>
 <body>
 <header class="topbar">
-  <div><div class="eyebrow">KJV • Grammatical-Historical Method</div><h1>Biblical Exegesis Study Assistant</h1><div class="sub">Android PWA · Version 2.2.0</div></div>
+  <div><div class="eyebrow">KJV • Grammatical-Historical Method</div><h1>Biblical Exegesis Study Assistant</h1><div class="sub">Android PWA · Version 2.3.0</div></div>
   <button id="installBtn" class="secondary small hidden">Install</button>
 </header>
 <div id="status" class="status" role="status">Ready. KJV library has not been downloaded yet.</div>
@@ -58,15 +58,35 @@
     <button id="importBibleBtn" class="secondary">Import KJV JSON</button>
     <input id="importBibleFile" type="file" accept=".json,application/json" class="hidden">
   </div>
+  <div class="actions">
+    <button id="downloadADB" class="primary">Download / Update Ang Dating Biblia 1905</button>
+  </div>
+  <div id="adbInfo" class="note">Ang Dating Biblia (1905) is not yet installed on this device. Download it once while online; it will then be stored for offline reading.</div>
+  <div class="actions">
+    <button id="installGreekText" class="secondary">Install Ordered Greek NT Text</button>
+    <button id="installHebrewText" class="secondary">Install Ordered Hebrew OT Text</button>
+  </div>
+  <div id="greekTextInfo" class="note">Ordered Greek NT text is not yet installed. It is a separate download from the concordance index.</div>
+  <div id="hebrewTextInfo" class="note">Ordered Hebrew OT text is not yet installed. It is a separate download from the concordance index.</div>
+  <div class="note">Textual-basis note: the displayed Greek verse text follows the STEPBible TAGNT NA27/28-oriented source text and retains per-word edition/variant information, including TR readings where recorded; it is not a pure Textus Receptus transcription. The Hebrew source follows STEPBible TAHOT/Leningrad-based records. Original-language words are displayed in source order, but the KJV and ADB translations are not claimed to align word-for-word with them.</div>
   <div id="bibleInfo" class="note">The KJV corpus is downloaded from Offline Bible / eBible.org on first use (about 4.1 MB). An internet connection is required for the first download. It is then stored in this browser's IndexedDB.</div>
   <div class="grid three">
     <label>Book<select id="bookSelect"><option value="">Select book</option></select></label>
     <label>Chapter<input id="chapterInput" type="number" min="1" value="1"></label>
     <label>&nbsp;<button id="loadChapter" class="secondary full">Load Chapter</button></label>
   </div>
+  <label>Reader display<select id="readerMode"><option value="kjv">KJV Reading</option><option value="parallel">English–Tagalog (KJV + ADB 1905)</option><option value="interlinear">Interlinear (KJV + ADB + ordered Greek/Hebrew)</option></select></label>
   <label>Search KJV<input id="bibleSearch" placeholder="Search a word or phrase (e.g., compassion)"></label>
   <div id="bibleResults" class="results"></div>
   <article id="chapterView" class="scripture"><p class="muted">Download or import the KJV library, then select a book and chapter.</p></article>
+  <section class="context-study">
+    <h3>Verse Background &amp; Exegetical Context</h3>
+    <p class="muted">Prepare a source-grounded study prompt for the selected passage. ChatGPT will analyze the author, audience, historical setting, literary context, grammar, meaning, and doctrinal implications. The app does not present generated commentary as a verified offline source.</p>
+    <label>Passage reference<input id="contextRef" placeholder="e.g., Galatians 5:16 or John 3:14-18"></label>
+    <div class="actions"><button id="contextStudy" class="primary">Prepare Background &amp; Meaning Study</button><button id="saveContextNotes" class="secondary">Save Background Notes</button><button id="loadContextNotes" class="secondary">Load Saved Notes</button></div>
+    <label>Author, audience, historical setting, literary context, purpose, and verse meaning<textarea id="contextNotes" rows="8" placeholder="Paste or write your verified background and exegetical notes here. These notes are saved locally by passage reference."></textarea></label>
+    <div class="note">Interpretation safeguards: authorial intent first; immediate context before application; historical claims marked by confidence; original-language observations limited to installed source data; explicit text distinguished from inference. The app prepares a ChatGPT prompt but does not generate commentary by itself. Your notes can be saved offline on this device.</div>
+  </section>
 </section>
 
 <section id="questions" class="panel">
@@ -96,7 +116,7 @@
 
 <section id="concordance" class="panel">
   <div class="panel-head"><div><h2>Greek &amp; Hebrew Concordance</h2><p>STEP Bible-inspired original-language research with local datasets and online reference access.</p></div></div>
-  <div class="note"><strong>Data status:</strong> This release includes the concordance interface and local dataset importer. It does not bundle the STEP Bible datasets yet. Import a properly licensed dataset in the supported JSON format, or consult STEP Bible online. Dataset source and edition are displayed with each result.</div>
+  <div class="note"><strong>Database:</strong> This release includes STEPBible Greek NT (TAGNT) and Hebrew OT (TAHOT) lexical and occurrence data, with morphology code tables. Select “Install Greek &amp; Hebrew Databases” once while online; the data will be saved in this browser for offline search. The dataset is approximately 32 MB before browser storage overhead. Hebrew extended lexical definitions are not included where the source notes additional permission requirements.</div>
   <div class="grid two">
     <label>Language<select id="concLanguage"><option value="Greek">Greek New Testament</option><option value="Hebrew">Hebrew Old Testament</option><option value="Aramaic">Biblical Aramaic</option></select></label>
     <label>Search field<select id="concField"><option value="any">All fields</option><option value="lemma">Lemma</option><option value="original">Original form</option><option value="transliteration">Transliteration</option><option value="strongs">Strong's number</option><option value="gloss">English gloss</option></select></label>
@@ -104,6 +124,7 @@
   <label>Search word, lemma, transliteration, or Strong's number<input id="concSearch" placeholder="e.g., περιπατέω, peripateō, G4043"></label>
   <div class="actions">
     <button id="concFind" class="primary">Search Offline Database</button>
+    <button id="concLoadBundled" class="secondary">Install Greek &amp; Hebrew Databases</button>
     <button id="concImportBtn" class="secondary">Import Concordance JSON</button>
     <input id="concImportFile" type="file" accept=".json,application/json" class="hidden">
     <button id="concExportFormat" class="secondary">Download Data Format</button>
@@ -184,7 +205,7 @@
   <div id="savedList" class="results"></div>
 </section>
 </main>
-<footer><span>Biblical Exegesis Study Assistant 2.2.0</span><span>Local-first · KJV · No paid API required</span></footer>
-<script src="app.js?v=2.2.0" defer></script>
+<footer><span>Biblical Exegesis Study Assistant 2.3.0</span><span>Local-first · KJV · No paid API required</span></footer>
+<script src="app.js?v=2.3.0" defer></script>
 </body>
 </html>

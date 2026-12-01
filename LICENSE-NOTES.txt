@@ -15,3 +15,42 @@ Potential sources:
 - MorphGNT projects: https://github.com/morphgnt (check the specific repository and dataset license; licenses differ by project).
 Do not assume all resources on those repositories share one license. Preserve source, edition, license, and attribution with imported data.
 The included CONCORDANCE-DATA-FORMAT.json is a schema example, not an actual lexical dataset. Its example entry is illustrative and must not be treated as an authoritative lexicon result.
+
+
+VERSION 2.2.1 — ORIGINAL-LANGUAGE DATABASE ATTRIBUTION
+
+Greek New Testament data:
+- TAGNT (Translators Amalgamated Greek New Testament), STEPBible Data.
+- Includes word-level data with edition labels, lexical tags, and morphology.
+- Greek lexical gloss/brief lexical material sourced from TBESG.
+- Source: https://github.com/STEPBible/STEPBible-Data
+- Credit: STEP Bible (https://www.stepbible.org/) and Tyndale House Cambridge.
+- Source repository states CC BY 4.0 for these datasets. Changes made: converted tab-separated records to a compact JSON structure, grouped lexical entries, and retained occurrence fields and edition labels.
+
+Hebrew Old Testament data:
+- TAHOT (Translators Amalgamated Hebrew Old Testament), STEPBible Data.
+- Based on Leningrad Codex / Westminster via Open Scriptures; includes source morphology and Qere/Ketiv/variant indicators.
+- Hebrew glosses sourced from TBESH.
+- Source: https://github.com/STEPBible/STEPBible-Data
+- Credit: STEP Bible (https://www.stepbible.org/) and Tyndale House Cambridge.
+- Source repository states CC BY 4.0 for the dataset. Changes made: converted tab-separated records to compact JSON, grouped lexical entries, and retained occurrence-level source fields.
+
+Important limitation:
+- The TBESH Meaning field is not bundled. The source file describes its brief definition content as based on Abridged BDB by Online Bible and says permission should be obtained before applying those definitions in a project. Hebrew glosses and morphology are retained; no unlicensed extended Hebrew definitions are represented as included.
+- Greek and Hebrew databases identify their respective source editions. They are not presented as a single KJV interlinear text.
+- Greek TAGNT includes multiple editions, including TR (Scrivener 1894), NA27/28, SBL, Byzantine, WH, Tregelles and others; edition labels remain attached to occurrences.
+- Hebrew TAHOT includes Leningrad-based text and records Qere/Ketiv and other variants. It should not be treated as a claim that every displayed form is identical to the KJV translators' precise source reading.
+
+
+ANG DATING BIBLIA (1905)
+The application retrieves the Ang Dating Biblia (1905) Tagalog text from the getBible v2 dataset endpoint: https://api.getbible.net/v2/tagalog.json. The dataset metadata identifies the translation as Philippine Bible Society (1905), states that the text is public domain, and credits the transcription to Richard & Dolores Long. The text is stored locally by the PWA after download. Public-domain status is based on the source dataset metadata and is not a legal opinion.
+
+
+VERSION 2.3.0 — ORDERED ORIGINAL-LANGUAGE VERSE TEXT
+The app includes compressed, restructured verse-word records extracted from the STEPBible TAGNT and TAHOT source files.
+- Greek: TAGNT, Translators Amalgamated Greek New Testament. Source order retained per verse. Edition labels are retained per word; the data combines NA27/28, TR, SBL, Byzantine, WH, Tregelles and other editions. The source documentation states that Greek spelling prioritizes NA28 and then TR where not in NA. Do not describe this as a pure Textus Receptus text.
+- Hebrew: TAHOT, Translators Amalgamated Hebrew Old Testament. The app retains the L (Leningrad text) record for each numbered word and sorts by source word number. The source describes a Leningrad-based text with Qere/Ketiv and other variant data; this app's ordered display is not a complete apparatus.
+- Source: https://github.com/STEPBible/STEPBible-Data
+- Attribution: STEP Bible (https://www.stepbible.org/) and Tyndale House Cambridge. The source repository identifies these datasets as CC BY 4.0. Changes: extracted the ordered word records, converted them to compact JSON verse maps, gzip-compressed them, and retained source fields needed for display.
+- Source-data notes and edition labels are preserved in the app. Greek source versification follows SBL/modern texts and can differ from KJV at documented passages. Hebrew source notes describe the versification basis and special cases.
+- The original-language word sequence and its supplied glosses are not a claim of exact one-to-one alignment with the KJV or ADB 1905.

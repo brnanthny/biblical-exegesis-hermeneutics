@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const KJV_URL = "https://offlinebible.org/data/kjv.72bec70fcd.json";
-const DB_NAME = "bible-exegesis-assistant-v21";
+const DB_NAME = "bible-exegesis-assistant-v221";
 const DB_VERSION = 1;
 const BOOKS = [
 ["GEN","Genesis",50],["EXO","Exodus",40],["LEV","Leviticus",27],["NUM","Numbers",36],["DEU","Deuteronomy",34],
@@ -34,7 +34,9 @@ const QUESTIONS = [
 "What is the author's intended point, and what faithful application follows for believers and the church today?"
 ];
 const $ = id => document.getElementById(id);
-let db = null, bible = null, deferredInstall = null;
+let db = null, bible = null, adbBible = null, deferredInstall = null;
+let occurrenceIndex = null;
+let orderedGreek = null, orderedHebrew = null;
 function status(message){ $("status").textContent = message; }
 function openDB(){
  return new Promise((resolve,reject)=>{
@@ -79,14 +81,114 @@ function afterBibleReady(){
  $("loadChapter").click();
 }
 function chapterVerses(code,chapter){const book=bible&&bible[code];return book&&book[chapter-1]||null;}
-function loadChapter(){
+function adbChapterVerses(code,chapter){return adbBible&&adbBible[code]&&adbBible[code][chapter-1]||null;}
+function normalizeADB(raw){
+ if(!raw||typeof raw!=="object")throw new Error("The downloaded file is not a Bible JSON object.");
+ if(raw.GEN&&Array.isArray(raw.GEN))return raw;
+ const source=Array.isArray(raw.books)?raw.books:(Array.isArray(raw.data)?raw.data:null);
+ if(!source||source.length!==66)throw new Error("Expected a 66-book Ang Dating Biblia dataset.");
+ const orderedBooks=source.slice().sort((a,b)=>Number(a.nr||0)-Number(b.nr||0));const out={};
+ BOOKS.forEach((meta,bi)=>{
+  const b=orderedBooks[bi];const chapters=(Array.isArray(b.chapters)?b.chapters:[]).slice().sort((a,c)=>Number(a.chapter||0)-Number(c.chapter||0));
+  out[meta[0]]=chapters.map(ch=>{
+   const vs=(Array.isArray(ch.verses)?ch.verses:[]).slice().sort((a,c)=>Number(a.verse||0)-Number(c.verse||0));
+   return vs.map(v=>typeof v==="string"?v:String(v.text??v.verseText??""));
+  });
+ });
+ if(out.GEN.length!==50||out.JOH.length!==21||out.REV.length!==22||!out.JOH[2]||!out.JOH[2][15])throw new Error("ADB data did not pass book/chapter validation.");
+ return out;
+}
+function validADB(data){try{const d=normalizeADB(data);return !!(d.GEN&&d.GEN.length===50&&d.REV&&d.REV.length===22);}catch(_){return false;}}
+async function loadADBFromDB(){const saved=await storeGet("data","adb1905");if(saved&&validADB(saved)){adbBible=normalizeADB(saved);$("adbInfo").textContent="Ang Dating Biblia 1905 is installed on this device and available offline.";return true;}return false;}
+async function downloadADB(){
+ const btn=$("downloadADB");btn.disabled=true;status("Downloading Ang Dating Biblia (1905). Keep this page open while the Tagalog text is saved locally.");
+ try{
+  const response=await fetch("https://api.getbible.net/v2/tagalog.json",{cache:"no-store"});
+  if(!response.ok)throw new Error("ADB source returned HTTP "+response.status);
+  const raw=await response.json();const data=normalizeADB(raw);
+  await storePut("data",data,"adb1905");adbBible=data;$("adbInfo").textContent="Ang Dating Biblia (1905) is installed and stored on this device for offline reading. Source: getBible.net; transcription credit: Richard & Dolores Long; public-domain text.";
+  if(bible)loadChapter();status("Ang Dating Biblia (1905) installed successfully for offline use.");
+ }catch(e){status("ADB download failed: "+e.message+". Check your connection and retry. The source is https://api.getbible.net/v2/tagalog.json");}
+ finally{btn.disabled=false;}
+}
+function parseRefKey(ref){
+ const m=String(ref||"").match(/^(.+?)\s+(\d+):(\d+)/);if(!m)return null;
+ const token=m[1].toLowerCase().replace(/[^a-z0-9]/g,"");
+ const book=BOOKS.find(b=>{const n=b[1].toLowerCase().replace(/[^a-z0-9]/g,"");return token===n||n.startsWith(token)||token.startsWith(n.slice(0,Math.min(3,n.length)));});
+ return book?`${book[0]} ${Number(m[2])}:${Number(m[3])}`:null;
+}
+function buildOccurrenceIndex(){
+ if(occurrenceIndex||!concordanceData)return;occurrenceIndex=new Map();
+ for(const entry of concordanceEntries){
+  const language=entry.language;if(language!=="Greek"&&language!=="Hebrew")continue;
+  for(const raw of entry.occurrences||[]){const o=concOccurrence(raw,language);const key=parseRefKey(o.reference);if(!key)continue;
+   if(!occurrenceIndex.has(key))occurrenceIndex.set(key,[]);
+   const list=occurrenceIndex.get(key);const sig=[o.form,entry.lemma,o.parsing].join("|");
+   if(!list.some(x=>x.sig===sig))list.push({sig,entry,occurrence:o});
+  }
+ }
+}
+function originalWordsFor(code,chapter,verse){
+ const bookIndex=BOOKS.findIndex(b=>b[0]===code);const lang=bookIndex>=0&&bookIndex<39?"Hebrew":"Greek";
+ const source=lang==="Greek"?orderedGreek:orderedHebrew;
+ if(!source||!source.verses)return {language:lang,words:[]};
+ return {language:lang,words:source.verses[`${code} ${chapter}:${verse}`]||[]};
+}
+function showOrderedWordDetail(index){
+ const hit=(window._readerWordHits||[])[index];if(!hit)return;
+ const w=hit.word,lang=hit.language;
+ const strong=lang==="Greek"?w.strongs:(w.simpleStrongs||w.strongs||"");
+ const baseStrong=String(strong).replace(/[{}]/g,"").match(/^[GH]\d+/)?.[0]||"";
+ const entry=concordanceEntries.find(e=>e.language===lang&&baseStrong&&String(e.strongs||"").replace(/[{}]/g,"").match(/^[GH]\d+/)?.[0]===baseStrong)
+  ||concordanceEntries.find(e=>e.language===lang&&w.lemma&&e.lemma===w.lemma);
+ const detail=$("readerWordDetail");if(!detail)return;
+ detail.innerHTML=`<h4>${escapeHTML(lang)} word detail</h4><p class="word-detail-form">${escapeHTML(w.form||"")} <span class="muted">${escapeHTML(w.transliteration||"")}</span></p><p><strong>English rendering / gloss:</strong> ${escapeHTML(w.translation||w.gloss||"Not supplied")}</p><p><strong>Lemma:</strong> ${escapeHTML(w.lemma||entry?.lemma||"Not supplied")}</p><p><strong>Strong's / source identifier:</strong> ${escapeHTML(strong||"Not supplied")}</p><p><strong>Morphology:</strong> ${escapeHTML(w.morphology||"Not supplied")}</p>${w.editions?`<p><strong>Greek editions:</strong> ${escapeHTML(w.editions)}</p>`:""}${w.variants?`<p><strong>Recorded variant:</strong> ${escapeHTML(w.variants)}</p>`:""}${entry?`<p><strong>Concordance gloss:</strong> ${escapeHTML(entry.gloss||"Not supplied")} · <strong>Indexed occurrences:</strong> ${(entry.occurrences||[]).length.toLocaleString()}</p><p><strong>Concordance lemma:</strong> ${escapeHTML(entry.lemma)}</p>`:"<p class='muted'>Install the Greek/Hebrew concordance to see the full lexical entry and occurrence list.</p>"}<button class="secondary small" id="closeReaderWordDetail">Close word detail</button>`;
+ $("closeReaderWordDetail").addEventListener("click",()=>{detail.innerHTML="";});
+}
+async function installOrderedText(language){
+ const isGreek=language==="Greek",key=isGreek?"orderedGreek":"orderedHebrew",file=isGreek?"STEPBible_Ordered_Greek_v1.json.gz":"STEPBible_Ordered_Hebrew_v1.json.gz",button=$(isGreek?"installGreekText":"installHebrewText");
+ button.disabled=true;status(`Installing ordered ${language} verse text. Downloading compressed STEPBible data; keep this page open.`);
+ try{
+  if(typeof DecompressionStream==="undefined")throw new Error("This browser does not support built-in gzip decompression. Update Chrome or use the browser version of the PWA.");
+  const response=await fetch(`./data/${file}`,{cache:"no-store"});if(!response.ok)throw new Error(`Download returned HTTP ${response.status}`);
+  const compressed=await response.arrayBuffer();const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const data=await new Response(stream).json();if(!data||!data.verses||typeof data.verses!=="object")throw new Error("The downloaded original-language file failed validation.");
+  await storePut("data",data,key);await storePut("data",true,key+"Installed");if(isGreek)orderedGreek=data;else orderedHebrew=data;
+  $(isGreek?"greekTextInfo":"hebrewTextInfo").textContent=`Ordered ${language} text installed: ${Object.keys(data.verses).length.toLocaleString()} verse records. Stored on this device for offline reading.`;
+  if(bible&&$("readerMode").value==="interlinear")loadChapter();status(`Ordered ${language} verse text installed successfully.`);
+ }catch(e){status(`${language} text installation failed: ${e.message}`);}
+ finally{button.disabled=false;}
+}
+async function loadOrderedText(){
+ const greekReady=await storeGet("data","orderedGreekInstalled");const hebrewReady=await storeGet("data","orderedHebrewInstalled");
+ if(greekReady)$("greekTextInfo").textContent="Ordered Greek NT text is installed on this device. It will load when you open an NT chapter in Interlinear View.";
+ if(hebrewReady)$("hebrewTextInfo").textContent="Ordered Hebrew OT text is installed on this device. It will load when you open an OT chapter in Interlinear View.";
+}
+
+async function loadChapter(){
  if(!bible){status("Download or import the KJV library first.");return;}
  const code=$("bookSelect").value||"GEN",chapter=Math.max(1,Number($("chapterInput").value)||1);
  const meta=BOOKS.find(b=>b[0]===code);if(!meta||chapter>meta[2]){status("Chapter number is outside this book's range.");return;}
  const verses=chapterVerses(code,chapter);if(!Array.isArray(verses)){status("This chapter is missing or malformed in the imported file.");return;}
- $("chapterInput").value=chapter;
- $("chapterView").innerHTML=`<h3>${meta[1]} ${chapter} (KJV)</h3>`+verses.map((v,i)=>`<p class="verse"><sup class="vnum">${i+1}</sup>${escapeHTML(v).replace(/¶/g,"")}</p>`).join("");
- status(`Loaded ${meta[1]} ${chapter}.`);
+ $("chapterInput").value=chapter;$("contextRef").value=`${meta[1]} ${chapter}`;await loadContextNotes();
+ const mode=$("readerMode").value;window._readerWordHits=[];
+ if(mode==="interlinear"){
+  const idx=BOOKS.findIndex(b=>b[0]===code);const isOT=idx>=0&&idx<39;const key=isOT?"orderedHebrew":"orderedGreek";
+  if(isOT&&!orderedHebrew)orderedHebrew=await storeGet("data",key)||null;
+  if(!isOT&&!orderedGreek)orderedGreek=await storeGet("data",key)||null;
+ }
+ $("chapterView").innerHTML=`<h3>${meta[1]} ${chapter}${mode==="kjv"?" (KJV)":mode==="parallel"?" (KJV + ADB 1905)":" (KJV + ADB 1905 + original-language verse index)"}</h3>`+verses.map((v,i)=>{
+  const adb=adbChapterVerses(code,chapter)?.[i];
+  let original="";
+  if(mode==="interlinear"){
+   const ordered=originalWordsFor(code,chapter,i+1);const wordItems=ordered.words.map((w,j)=>{const globalIndex=window._readerWordHits.push({language:ordered.language,word:w})-1;return `<button class="word-chip ordered-word" data-reader-word="${globalIndex}"><span>${escapeHTML(w.form||"")}</span><small>${escapeHTML(w.translation||w.gloss||"")}</small></button>`;}).join(" ");
+   original=ordered.words.length?`<div class="original-line ${ordered.language==="Hebrew"?"hebrew-line":"greek-line"}"><strong>${ordered.language} · source word order; gloss beneath each word</strong><div>${wordItems}</div></div>`:`<div class="original-line"><strong>${ordered.language} text</strong><span class="muted">Install the ${ordered.language} original-language text below to display this verse.</span></div>`;
+  }
+  const kjvLine=`<p class="verse"><sup class="vnum">${i+1}</sup><span class="translation-label">KJV</span> ${escapeHTML(v).replace(/¶/g,"")}</p>`;
+  const adbLine=`<p class="verse tagalog"><sup class="vnum">${i+1}</sup><span class="translation-label">ADB 1905</span> ${adb?escapeHTML(adb):"<span class='muted'>ADB 1905 is not installed or this verse is unavailable.</span>"}</p>`;
+  return `<div class="verse-block">${mode==="kjv"?kjvLine:`<div class="parallel-pair">${kjvLine}${adbLine}</div>`}${original}</div>`;
+ }).join("")+(mode==="interlinear"?`<div id="readerWordDetail" class="reader-word-detail"></div>`:"");
+ status(`Loaded ${meta[1]} ${chapter}. ${mode!=="kjv"&&!adbBible?"Download ADB 1905 to display the Tagalog text. ":""}${mode==="interlinear"&&((BOOKS.findIndex(b=>b[0]===code)<39&&!orderedHebrew)||(BOOKS.findIndex(b=>b[0]===code)>=39&&!orderedGreek))?"Install the matching ordered Greek/Hebrew text to display original-language words.":""}`);
 }
 function findBookByName(name){const normalized=name.toLowerCase().replace(/\./g,"").replace(/\s+/g," ").trim();return BOOKS.find(b=>b[1].toLowerCase()===normalized)||BOOKS.find(b=>b[1].toLowerCase().replace(/\s/g,"")===normalized.replace(/\s/g,""));}
 function getPassage(ref){
@@ -94,8 +196,8 @@ function getPassage(ref){
  const m=String(ref).trim().match(/^(.+?)\s+(\d+)(?::(\d+)(?:\s*[-–]\s*(\d+))?)?$/);
  if(!m)return null;
  const book=findBookByName(m[1]);if(!book)return null;
- const ch=Number(m[2]),start=Number(m[3]||1),end=Number(m[4]||start);
- const verses=chapterVerses(book[0],ch);if(!verses||start<1||end<start||end>verses.length)return null;
+ const ch=Number(m[2]),start=Number(m[3]||1);
+ const verses=chapterVerses(book[0],ch);const end=Number(m[4]||(m[3]?start:(verses||[]).length));if(!verses||start<1||end<start||end>verses.length)return null;
  return {text:verses.slice(start-1,end).map((v,i)=>`${book[1]} ${ch}:${start+i} ${v}`).join("\n"),book:book[1],chapter:ch};
 }
 function runSearch(){
@@ -156,19 +258,46 @@ function validConcordance(data){
  return data.entries.every(e=>e&&["Greek","Hebrew","Aramaic"].includes(e.language)&&typeof e.lemma==="string"&&e.lemma.trim());
 }
 let concordanceEntries=[];
+let concordanceData=null;
 async function loadConcordance(){
  const saved=await storeGet("data","concordance");
- if(saved&&Array.isArray(saved.entries)){concordanceEntries=saved.entries;$("concInfo").textContent=`Offline concordance loaded: ${concordanceEntries.length} entries. Dataset: ${saved.datasetName||"Imported dataset"}.`;}
+ if(saved&&Array.isArray(saved.entries)){concordanceData=saved;concordanceEntries=saved.entries;$("concInfo").textContent=`Offline concordance loaded: ${concordanceEntries.length.toLocaleString()} lexical entries. ${saved.datasetName||"Imported dataset"}.`;}
 }
 async function importConcordance(file){
  try{
   const data=JSON.parse(await file.text());
   if(!validConcordance(data))throw new Error("Unsupported format. See CONCORDANCE-DATA-FORMAT.json.");
-  await storePut("data",data,"concordance");concordanceEntries=data.entries;
+  await storePut("data",data,"concordance");concordanceData=data;concordanceEntries=data.entries;
   $("concInfo").textContent=`Imported ${data.entries.length} entries from ${data.datasetName||file.name}. Saved for offline use on this device.`;
   $("concResults").innerHTML="";$("concDetail").innerHTML="<p class='muted'>Dataset imported. Search for a word or Strong's number.</p>";
   status("Concordance dataset imported and saved offline.");
  }catch(e){status("Concordance import failed: "+e.message);}
+}
+async function loadBundledConcordance(){
+ const button=$("concLoadBundled");button.disabled=true;
+ status("Loading the STEP Bible Greek and Hebrew databases. Keep this page open; the file is about 32 MB.");
+ try{
+  const response=await fetch("./data/STEPBible_Original_Language_Concordance_v1.json",{cache:"no-store"});
+  if(!response.ok)throw new Error("Database download returned HTTP "+response.status);
+  const data=await response.json();
+  if(!validConcordance(data))throw new Error("The downloaded database failed its structure check.");
+  await storePut("data",data,"concordance");concordanceData=data;concordanceEntries=data.entries;
+  $("concInfo").textContent=`STEP Bible databases installed: ${data.entries.length.toLocaleString()} lexical entries. Greek NT and Hebrew OT data are now saved on this device for offline search.`;
+  $("concResults").innerHTML="";$("concDetail").innerHTML="<p class='muted'>Databases installed. Search by original form, lemma, transliteration, Strong's number, or gloss.</p>";
+  if(bible)loadChapter();status("Greek and Hebrew databases installed successfully and saved for offline use.");
+ }catch(e){status("Database installation failed: "+e.message+". You can retry while online.");}
+ finally{button.disabled=false;}
+}
+function concOccurrence(raw,language){
+ if(!Array.isArray(raw))return raw||{};
+ const o={reference:raw[0]||"",form:raw[1]||"",parsing:raw[2]||"",translation:raw[3]||"",edition:raw[4]||""};
+ const table=concordanceData&&concordanceData.morphologyCodes&&concordanceData.morphologyCodes[language]||{};
+ if(language==="Greek")o.parsingDescription=table[o.parsing]||"";
+ else{
+  const bits=o.parsing.split("/").map(x=>x.trim()).filter(Boolean);
+  o.parsingDescription=bits.map(x=>table[x]||table["H"+x]||"").filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join("; ");
+ }
+ return o;
 }
 function concNorm(v){return String(v||"").normalize("NFC").toLocaleLowerCase().trim();}
 function searchConcordance(){
@@ -184,8 +313,8 @@ function searchConcordance(){
 }
 function showConcordanceDetail(index){
  const e=(window._concHits||[])[index];if(!e)return;
- const occurrences=Array.isArray(e.occurrences)?e.occurrences:[];
- const list=occurrences.length?occurrences.map(o=>`<li><strong>${escapeHTML(o.reference||"Reference not supplied")}</strong> — ${escapeHTML(o.form||"")} ${escapeHTML(o.parsing||"")}<br><span class="muted">${escapeHTML(o.translation||"")}</span>${o.edition?` <small>(${escapeHTML(o.edition)})</small>`:""}</li>`).join(""):"<li>No occurrence index supplied for this entry.</li>";
+ const occurrences=Array.isArray(e.occurrences)?e.occurrences.map(o=>concOccurrence(o,e.language)):[];
+ const list=occurrences.length?occurrences.map(o=>`<li><strong>${escapeHTML(o.reference||"Reference not supplied")}</strong> — ${escapeHTML(o.form||"")} ${escapeHTML(o.parsing||"")}<br>${o.parsingDescription?`<span class="muted">${escapeHTML(o.parsingDescription)}</span><br>`:""}<span class="muted">${escapeHTML(o.translation||"")}</span>${o.edition?` <small>(${escapeHTML(o.edition)})</small>`:""}</li>`).join(""):"<li>No occurrence index supplied for this entry.</li>";
  $("concDetail").innerHTML=`<h3>${escapeHTML(e.original||e.lemma)} <span class="muted">${escapeHTML(e.transliteration||"")}</span></h3>
  <p><strong>Lemma:</strong> ${escapeHTML(e.lemma)} &nbsp; <strong>Identifier:</strong> ${escapeHTML(e.strongs||"Not supplied")}</p>
  <p><strong>Gloss:</strong> ${escapeHTML(e.gloss||"Not supplied")}</p>
@@ -197,7 +326,7 @@ function showConcordanceDetail(index){
  <button class="primary" id="concToChat">Prepare contextual word-study prompt</button>`;
  $("concToChat").addEventListener("click",()=>{
   const occ=occurrences.map(o=>`${o.reference||""}: ${o.form||""} ${o.parsing||""} ${o.translation||""}`).join("\n");
-  const prompt=`Conduct a grammatical-historical word study. Do not invent missing data. Distinguish lexical gloss, semantic range, morphology of each actual occurrence, and contextual meaning.\n\nLanguage: ${e.language}\nOriginal form: ${e.original||""}\nLemma: ${e.lemma}\nTransliteration: ${e.transliteration||""}\nIdentifier: ${e.strongs||""}\nGloss: ${e.gloss||""}\nDefinition: ${e.definition||""}\nPart of speech: ${e.partOfSpeech||""}\nSource/edition: ${e.source||""} / ${e.edition||""}\nOccurrences:\n${occ}\n\nExplain the form and parsing only where supplied, assess the word in its immediate passage context, compare relevant uses, and state what can and cannot be concluded. Identify any missing evidence.`;
+  const prompt=`Conduct a grammatical-historical word study. Do not invent missing data. Distinguish lexical gloss, semantic range, morphology of each actual occurrence, and contextual meaning.\n\nLanguage: ${e.language}\nOriginal form: ${e.original||""}\nLemma: ${e.lemma}\nTransliteration: ${e.transliteration||""}\nIdentifier: ${e.strongs||""}\nGloss: ${e.gloss||""}\nDefinition: ${e.definition||""}\nPart of speech: ${e.partOfSpeech||""}\nSource/edition: ${e.source||"STEP Bible / Tyndale House Cambridge"} / ${e.edition||"See occurrence edition labels"}\nOccurrences:\n${occ}\n\nExplain the form and parsing only where supplied, assess the word in its immediate passage context, compare relevant uses, and state what can and cannot be concluded. Identify any missing evidence.`;
   $("chatgptPrompt").value=prompt;document.querySelector('[data-tab="chatgpt"]').click();status("Word-study prompt prepared. Review before sending to ChatGPT.");
  });
 }
@@ -205,6 +334,32 @@ function downloadConcordanceFormat(){
  const template={format:"biblical-exegesis-concordance-v1",datasetName:"Example dataset - replace with properly licensed data",source:"Identify original source and attribution",license:"Identify license",entries:[{language:"Greek",original:"λόγος",lemma:"λόγος",transliteration:"logos",strongs:"G3056",gloss:"word; speech",partOfSpeech:"Noun",definition:"Illustrative placeholder only; not a lexical entry.",source:"Example only",edition:"Example edition",occurrences:[{reference:"John 1:1",form:"λόγος",parsing:"Nominative masculine singular",translation:"Word",edition:"Example edition"}]}]};
  const blob=new Blob([JSON.stringify(template,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="CONCORDANCE-DATA-FORMAT.json";a.click();URL.revokeObjectURL(url);
 }
+
+function contextNoteKey(){return "contextNotes:"+String($("contextRef").value||"").trim().toLowerCase().replace(/\s+/g," ");}
+async function saveContextNotes(){
+ const ref=$("contextRef").value.trim();if(!ref){status("Enter a passage reference before saving notes.");return;}
+ const record={reference:ref,notes:$("contextNotes").value,updated:new Date().toISOString()};
+ await storePut("data",record,contextNoteKey());status(`Background notes saved locally for ${ref}.`);
+}
+async function loadContextNotes(){
+ const ref=$("contextRef").value.trim();if(!ref){status("Enter a passage reference before loading notes.");return;}
+ const record=await storeGet("data",contextNoteKey());$("contextNotes").value=record?.notes||"";
+ status(record?`Saved background notes loaded for ${ref}.`:`No saved background notes found for ${ref}.`);
+}
+
+async function buildContextPrompt(){
+ const ref=$("contextRef").value.trim();const kjv=getPassage(ref);
+ if(!kjv){status("Enter a valid passage reference, such as Galatians 5:16 or John 3:14-18.");return null;}
+ const parsed=ref.match(/^(.+?)\s+(\d+)/);let adbText="ADB 1905 text is not installed or the passage could not be matched.";let originalText="Ordered original-language text has not been installed on this device. Do not invent Greek or Hebrew forms.";
+ let b=null,ch=0,start=1,end=1,vs=null;
+ if(parsed){b=findBookByName(parsed[1]);const m=ref.match(/\s+(\d+)(?::(\d+)(?:\s*[-–]\s*(\d+))?)?$/);if(b&&m){ch=Number(m[1]);start=Number(m[2]||1);vs=adbChapterVerses(b[0],ch);end=Number(m[3]||(m[2]?start:(chapterVerses(b[0],ch)||[]).length));if(vs&&start>=1&&end>=start&&end<=vs.length)adbText=vs.slice(start-1,end).map((v,i)=>`${b[1]} ${ch}:${start+i} ${v}`).join("\n");
+  const idx=BOOKS.findIndex(x=>x[0]===b[0]),isOT=idx>=0&&idx<39,key=isOT?"orderedHebrew":"orderedGreek";
+  let source=isOT?orderedHebrew:orderedGreek;if(!source)source=await storeGet("data",key)||null;if(isOT)orderedHebrew=source;else orderedGreek=source;
+  if(source&&source.verses){const language=isOT?"Hebrew":"Greek";const rows=[];for(let n=start;n<=end;n++){const words=source.verses[`${b[0]} ${ch}:${n}`]||[];if(words.length){rows.push(`${b[1]} ${ch}:${n}`);for(const w of words)rows.push(`${w.form||""} (${w.transliteration||""}) — ${w.translation||w.gloss||""}; lemma: ${w.lemma||"not supplied"}; Strong's: ${w.simpleStrongs||w.strongs||"not supplied"}; morphology: ${w.morphology||"not supplied"}; editions: ${w.editions||"TAHOT L source"}`);}}if(rows.length)originalText=`${language} ordered source words (STEPBible TAGNT/TAHOT; source edition details retained):\n${rows.join("\n")}`;}
+ }}
+ return `You are assisting with a careful biblical exegesis study. Establish the author's intended meaning through grammatical-historical exegesis. Use the KJV as the primary English text and Ang Dating Biblia (1905) as a Tagalog comparison. Do not invent quotations, historical details, Greek/Hebrew forms, parsing, lexical definitions, manuscript evidence, or citations. If evidence is uncertain, identify the uncertainty and what source should be checked.\n\n${profileText()}\n\nUSER-SUPPLIED BACKGROUND / EXEGETICAL NOTES (evaluate rather than assume):\n${$("contextNotes").value}\n\nPASSAGE: ${ref}\n\nKJV TEXT:\n${kjv.text}\n\nANG DATING BIBLIA (1905):\n${adbText}\n\nORIGINAL-LANGUAGE SOURCE DATA:\n${originalText}\n\nREQUIRED STUDY: (1) passage boundaries and immediate literary context; (2) author, original audience, date/setting and purpose with confidence levels; (3) historical-cultural background only where relevant and supportable; (4) verse-by-verse grammar, syntax, discourse flow and key terms; (5) identify the original-language source and textual edition accurately; distinguish lemma/form/morphology/gloss and do not infer missing data; (6) compare KJV and ADB wording without assuming either is a word-for-word interlinear; (7) state the author's main point and intended meaning; (8) distinguish explicit textual statements, necessary implications and interpretive inferences; (9) doctrinal synthesis with relevant KJV cross-references; (10) faithful application that follows from the meaning. Do not infer the author's identity or date beyond the evidence. Do not treat the Greek text as a pure Textus Receptus transcription; do not claim exact word-for-word alignment between the source words and KJV/ADB.\n\nUse headings and cite verifiable sources for historical and lexical claims.`;
+}
+async function prepareContextStudy(){const prompt=await buildContextPrompt();if(!prompt)return;$("chatgptPrompt").value=prompt;document.querySelector('[data-tab="chatgpt"]').click();status("Background and exegetical prompt prepared. Review it, then copy and open ChatGPT.");}
 
 function doctrinePrompt(){
  return `Analyze the doctrinal question by beginning with the immediate passage and its literary-historical context. Use KJV references and explain how each cross-reference contributes. Distinguish explicit teaching, necessary implication, theological synthesis, and disputed inference. Present serious alternative interpretations fairly, then evaluate them from the text. Do not force a doctrinal system onto the passage or invent source citations.\n\nDoctrinal topic: ${$("doctrineTopic").value}\nQuestion / passage: ${$("doctrineQuestion").value}\n\nSTUDY FRAMEWORK:\n${profileText()}\n\nProvide: context, exegesis, key terms and grammar, cross-references, doctrinal conclusion, possible objections, and pastoral application.`;
@@ -217,6 +372,16 @@ function initTabs(){
 }
 function initEvents(){
  $("downloadBible").addEventListener("click",downloadBible);
+ $("downloadADB").addEventListener("click",downloadADB);
+ $("installGreekText").addEventListener("click",()=>installOrderedText("Greek"));
+ $("installHebrewText").addEventListener("click",()=>installOrderedText("Hebrew"));
+ $("readerMode").addEventListener("change",loadChapter);
+ $("contextStudy").addEventListener("click",prepareContextStudy);
+ $("saveContextNotes").addEventListener("click",saveContextNotes);
+ $("loadContextNotes").addEventListener("click",loadContextNotes);
+ $("contextRef").addEventListener("change",loadContextNotes);
+ $("chapterView").addEventListener("click",e=>{const b=e.target.closest("[data-reader-word]");if(b)showOrderedWordDetail(Number(b.dataset.readerWord));});
+ $("concLoadBundled").addEventListener("click",loadBundledConcordance);
  $("concImportBtn").addEventListener("click",()=>$("concImportFile").click());
  $("concImportFile").addEventListener("change",e=>{if(e.target.files[0])importConcordance(e.target.files[0]);});
  $("concFind").addEventListener("click",searchConcordance);
@@ -265,8 +430,8 @@ function initEvents(){
 async function init(){
  try{
   if(!("indexedDB" in window))throw new Error("This browser does not support IndexedDB.");
-  await openDB();fillQuestions();initTabs();initEvents();await loadProfile();await loadConcordance();await renderSaved();
-  const hasBible=await loadBibleFromDB();if(hasBible){afterBibleReady();status("KJV library loaded from this device. Offline reading is ready.");}
+  await openDB();fillQuestions();initTabs();initEvents();await loadProfile();await loadConcordance();await loadOrderedText();await renderSaved();
+  const hasBible=await loadBibleFromDB();await loadADBFromDB();if(hasBible){afterBibleReady();status("KJV library loaded from this device. Offline reading is ready.");}
   else status("Ready. Download the KJV library once to enable offline Bible reading.");
   if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
  }catch(e){status("Startup error: "+e.message);}

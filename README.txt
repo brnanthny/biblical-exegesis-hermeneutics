@@ -56,3 +56,30 @@ VERSION 2.2.0 - GREEK & HEBREW CONCORDANCE MODULE
 A new Concordance tab has been added. It supports local JSON dataset import, offline searching by lemma, original form, transliteration, Strong's number, or English gloss, occurrence details, and source/edition display.
 The module includes a link to STEP Bible for online consultation. This release does NOT bundle STEP Bible datasets or claim that the local concordance is populated. Use the supplied CONCORDANCE-DATA-FORMAT.json as the import format reference only; its sample entry is illustrative.
 See LICENSE-NOTES.txt for source and attribution notes. Check the license of each dataset before importing or redistributing it.
+
+
+VERSION 2.2.1 DATABASE UPDATE
+The Concordance tab now includes the STEPBible Greek New Testament (TAGNT) and Hebrew Old Testament (TAHOT) lexical/occurrence database.
+After deployment, open Concordance and select "Install Greek & Hebrew Databases" while online. Wait for the success message.
+The data is then stored in IndexedDB on that device and can be searched offline.
+Database file: data/STEPBible_Original_Language_Concordance_v1.json
+Approximate uncompressed JSON size: 32 MB.
+See LICENSE-NOTES.txt for attribution, data transformations, and limitations.
+
+
+VERSION 2.3.0 ADDITIONS
+- Ang Dating Biblia (1905) download button. The ADB text is downloaded from getBible.net on first use and stored in IndexedDB for offline reading.
+- Reader modes: KJV Reading, English-Tagalog parallel display, and Interlinear verse-level display.
+- Interlinear records show Greek for NT verses and Hebrew for OT verses from the installed STEPBible concordance. These are verse-level occurrence records, not guaranteed word-for-word alignment.
+- Verse Background & Exegetical Context prompt builder prepares a source-grounded grammatical-historical study prompt for manual ChatGPT handoff. It does not generate AI commentary inside the PWA.
+- ADB source: https://api.getbible.net/v2/tagalog.json. Translation metadata identifies Ang Dating Biblia (1905), public domain, transcription typed from the Ang Biblia Tagalog by Richard & Dolores Long. See LICENSE-NOTES.txt.
+
+
+VERSION 2.3.0 — BILINGUAL READER, ORDERED INTERLINEAR TEXT, AND EXEGETICAL CONTEXT
+- Added Ang Dating Biblia (1905), retrieved from the getBible v2 public JSON endpoint, normalized to the app's 66-book structure, and stored locally in IndexedDB.
+- Reader display modes: KJV Reading; English–Tagalog parallel view; Interlinear view with KJV + ADB 1905 + ordered original-language words. Desktop shows KJV and ADB in two columns; mobile stacks them.
+- Added separate on-demand installation of ordered Greek NT and Hebrew OT verse text. The Greek data preserves the source's word order and includes translation gloss, Strong's ID, morphology and edition labels. The Hebrew data preserves source word order and includes Hebrew form, transliteration, translation rendering, Strong's ID and morphology. Tap a word to inspect details; full concordance details appear when the concordance index is also installed.
+- Greek source includes multiple editions (NA27/28, TR, SBL, Byzantine, WH, Tregelles and others) and is not a pure Textus Receptus transcription. Hebrew source is STEPBible TAHOT, based on Leningrad Codex / Westminster data with source-specific notes. Greek versification can differ from KJV at some passages.
+- The original-language words are displayed in source order, but the KJV and ADB translations are not asserted to align word-for-word.
+- Added Verse Background & Exegetical Context prompt builder. It combines KJV and ADB text, adds installed ordered Greek/Hebrew source words when available, and prepares a grammatical-historical prompt for manual ChatGPT handoff. Editable background notes can be saved locally by passage reference. It does not generate AI commentary inside the PWA.
+- Ordered source files are gzip-compressed and installed separately: Greek about 1.0 MB compressed; Hebrew about 10.4 MB compressed. Decompression requires browser support for DecompressionStream.
