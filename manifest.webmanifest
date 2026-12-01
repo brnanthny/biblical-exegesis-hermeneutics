@@ -1,7 +1,7 @@
 {
   "name": "Biblical Exegesis Study Assistant",
   "short_name": "Bible Exegesis",
-  "description": "KJV Bible reading and biblical exegesis study assistant",
+  "description": "KJV and Ang Dating Biblia 1905 reader with original-language study and grammatical-historical exegesis",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
