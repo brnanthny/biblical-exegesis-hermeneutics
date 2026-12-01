@@ -275,16 +275,30 @@ async function importConcordance(file){
 }
 async function loadBundledConcordance(){
  const button=$("concLoadBundled");button.disabled=true;
- status("Loading the STEP Bible Greek and Hebrew databases. Keep this page open; the file is about 32 MB.");
+ status("Downloading the Greek NT and Hebrew OT databases separately. Keep this page open; each file is under 25 MB.");
  try{
-  const response=await fetch("./data/STEPBible_Original_Language_Concordance_v1.json",{cache:"no-store"});
-  if(!response.ok)throw new Error("Database download returned HTTP "+response.status);
-  const data=await response.json();
-  if(!validConcordance(data))throw new Error("The downloaded database failed its structure check.");
+  const files=["./data/STEPBible_Greek_NT_Concordance_v1.json","./data/STEPBible_Hebrew_OT_Concordance_v1.json"];
+  const responses=await Promise.all(files.map(url=>fetch(url,{cache:"no-store"})));
+  const failed=responses.findIndex(r=>!r.ok);
+  if(failed!==-1)throw new Error("Database download returned HTTP "+responses[failed].status+" for "+files[failed]);
+  const [greek,hebrew]=await Promise.all(responses.map(r=>r.json()));
+  if(!validConcordance(greek)||!validConcordance(hebrew))throw new Error("One of the downloaded databases failed its structure check.");
+  if(!greek.entries.every(e=>e.language==="Greek")||!hebrew.entries.every(e=>e.language==="Hebrew"))throw new Error("The Greek/Hebrew database language check failed.");
+  const data={
+   datasetName:"STEP Bible Original-Language Concordance – Greek NT + Hebrew OT",
+   datasetVersion:"split-v1",source:"STEPBible-Data",sourceUrl:"https://github.com/STEPBible/STEPBible-Data",
+   credit:[greek.credit,hebrew.credit].filter(Boolean).join(" | "),
+   license:"CC BY 4.0; see LICENSE-NOTES.txt and source repository for attribution",
+   conversionNote:"Two separately hosted language files merged in-browser for local storage.",
+   textualBasis:[greek.textualBasis,hebrew.textualBasis].filter(Boolean).join(" | "),
+   entries:greek.entries.concat(hebrew.entries),
+   morphologyCodes:{...(greek.morphologyCodes||{}),...(hebrew.morphologyCodes||{})}
+  };
+  if(data.entries.length!==14600)throw new Error("Unexpected combined entry count: "+data.entries.length);
   await storePut("data",data,"concordance");concordanceData=data;concordanceEntries=data.entries;
-  $("concInfo").textContent=`STEP Bible databases installed: ${data.entries.length.toLocaleString()} lexical entries. Greek NT and Hebrew OT data are now saved on this device for offline search.`;
+  $("concInfo").textContent=`STEP Bible databases installed: ${data.entries.length.toLocaleString()} lexical entries (${greek.entries.length.toLocaleString()} Greek; ${hebrew.entries.length.toLocaleString()} Hebrew). Saved on this device for offline search.`;
   $("concResults").innerHTML="";$("concDetail").innerHTML="<p class='muted'>Databases installed. Search by original form, lemma, transliteration, Strong's number, or gloss.</p>";
-  if(bible)loadChapter();status("Greek and Hebrew databases installed successfully and saved for offline use.");
+  if(bible)loadChapter();status("Greek and Hebrew databases installed successfully and saved offline.");
  }catch(e){status("Database installation failed: "+e.message+". You can retry while online.");}
  finally{button.disabled=false;}
 }
