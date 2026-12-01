@@ -47,3 +47,17 @@ VERSION 2.4.0 ADDITIONS
 - Original-language pronunciation: the Greek/Hebrew word detail panel includes a synthesized pronunciation control using an available el-GR or he-IL voice. This is a modern/device-generated approximation, not reconstructed ancient audio.
 - No copyrighted commentary library or paid AI voice model is bundled. AI commentary is generated only after the user copies the prompt to their own ChatGPT session.
 - For historical accuracy, AI prompts instruct the model not to invent quotations, parsing, lexical definitions, historical details, source citations, or commentator attributions.
+
+
+VERSION 2.5.0 BUILD NOTES
+- Based on the supplied Version 2.4.0 archive.
+- Adds a Biblical Hebrew reference guide covering consonants, niqqud, shewa, dagesh, Begadkephat, and contextual matres lectionis.
+- Clarifies that STEPBible Hebrew glosses are not complete lexical definitions; extended Hebrew definitions were excluded in the supplied dataset for permission reasons.
+- Adds the supplied Garner–Howes Baptist Commentary 1.2 as an offline searchable database.
+- The SQLite/.twm source module was inspected; its RTF commentary records were converted to UTF-8 plain text and indexed by the source module's book, chapter, and inclusive verse ranges.
+- Includes 11,631 searchable entries from 66 books and all 1,189 Bible chapters. One empty source record was excluded from the searchable dataset.
+- Search accepts references such as Matthew 9:35-38, Galatians 5:16, or a whole chapter such as Genesis 1. Entries are displayed separately from user notes and AI-generated material.
+- Selected Garner–Howes entries can be included in the manually prepared ChatGPT commentary prompt. The PWA does not generate AI commentary by itself.
+- The compressed commentary database is precached by the service worker. Offline availability requires a successful app installation/cache update while online.
+- The publisher describes the digital edition as public domain. Author identity is Baptist, but the individual authors' non-Calvinistic positions have not been independently verified; the app does not label this commentary as definitively non-Calvinistic.
+- Existing Version 2.4.0 features, the previous 2.5.0 Hebrew guide, and bundled STEPBible concordance datasets are retained. TSK and a new independent Greek lexicon are not included.

@@ -1,0 +1,40 @@
+{
+  "version": "2.5.0",
+  "buildType": "release",
+  "base": "2.5.0-development (built from the supplied 2.4.0 archive with the prior 2.5.0 Hebrew/source-register additions retained)",
+  "featuresAdded": [
+    "Offline searchable Garner–Howes Baptist Commentary 1.2 database",
+    "11,631 searchable commentary entries across all 66 Bible books and 1,189 chapters",
+    "Reference-based verse-range matching for single verses, verse ranges, and whole chapters",
+    "Commentary entries displayed separately from user notes and AI-generated commentary",
+    "Selected Garner–Howes excerpts can be included in the manually prepared ChatGPT commentary prompt",
+    "Compressed commentary database precached by the service worker for offline access after successful installation",
+    "Biblical Hebrew pronunciation and niqqud reference guide",
+    "Context-sensitive matres lectionis explanation",
+    "Hebrew gloss-versus-definition safeguards",
+    "Baptist commentary source register"
+  ],
+  "notIncluded": [
+    "Full offline Treasury of Scripture Knowledge dataset",
+    "New independent Greek lexicon",
+    "David L. Allen copyrighted commentary texts",
+    "Automatic AI commentary generation inside the PWA; ChatGPT handoff remains manual"
+  ],
+  "commentarySource": {
+    "title": "Garner-Howes Baptist Commentary 1.2",
+    "attribution": "Courtesy of the Blessed Hope Foundation, 1985",
+    "authors": [
+      "Albert Garner",
+      "J. C. Howes",
+      "G. F. Crumley",
+      "Eugene Garner"
+    ],
+    "sourceModule": "Garner12.cmt.twm",
+    "originalSourceRecords": 11632,
+    "searchableRecords": 11631,
+    "emptySourceRecordsExcluded": 1,
+    "books": 66,
+    "chapters": 1189,
+    "sourceFormat": "SQLite module with RTF commentary fields, converted to UTF-8 plain text and indexed by source book/chapter/verse ranges"
+  }
+}

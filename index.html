@@ -8,12 +8,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.4.0">
-<title>Biblical Exegesis Study Assistant 2.4.0</title>
+<link rel="stylesheet" href="styles.css?v=2.5.0">
+<title>Biblical Exegesis Study Assistant 2.5.0</title>
 </head>
 <body>
 <header class="topbar">
-  <div><div class="eyebrow">KJV • Grammatical-Historical Method</div><h1>Biblical Exegesis Study Assistant</h1><div class="sub">Android PWA · Version 2.4.0</div></div>
+  <div><div class="eyebrow">KJV • Grammatical-Historical Method</div><h1>Biblical Exegesis Study Assistant</h1><div class="sub">Android PWA · Version 2.5.0</div></div>
   <button id="installBtn" class="secondary small hidden">Install</button>
 </header>
 <div id="status" class="status" role="status">Ready. KJV library has not been downloaded yet.</div>
@@ -79,12 +79,28 @@
   <label>Search KJV<input id="bibleSearch" placeholder="Search a word or phrase (e.g., compassion)"></label>
   <div id="bibleResults" class="results"></div>
   <article id="chapterView" class="scripture"><p class="muted">Download or import the KJV library, then select a book and chapter.</p></article>
+
+  <section class="context-study" id="baptistCommentarySources">
+    <h3>Baptist Commentary Source Register</h3>
+    <p><strong>Primary source candidate: Garner–Howes Baptist Commentary of the Whole Bible</strong></p>
+    <p class="muted">The publisher identifies the authors as conservative, independent, Landmark Missionary Baptists and states that the digital edition was released into the public domain. The authors' individual soteriological positions have not been independently established here, so this work is classified as Baptist-authored—not certified as non-Calvinistic.</p>
+    <p><a href="https://www.baptisttrainingcenter.org/resources" target="_blank" rel="noopener">Baptist Training Center — Garner–Howes download and source information</a></p>
+    <p><a href="https://files.baptisttrainingcenter.com/Garner12.cmt.twm" target="_blank" rel="noopener">Direct download: Garner–Howes theWord module</a></p>
+    <div class="note"><strong>Source status:</strong> the supplied Garner–Howes 1.2 module has now been inspected and converted into an offline searchable database (11,631 text entries across all 66 books and 1,189 chapters). The source module's verse-range references and original commentary wording have been retained. One empty source record was excluded from search. This is Baptist-authored commentary, but it is not certified as non-Calvinistic; evaluate every interpretation against Scripture and the immediate context.</div>
+    <p class="muted">David L. Allen is a documented non-Calvinistic Southern Baptist scholar, but his published commentary texts are copyrighted and are not bundled. John Gill is a historical Particular Baptist commentator with Calvinistic convictions; keep his work in a separate historical-comparison category if a lawful text edition is later added.</p>
+  </section>
+
   <section class="context-study" id="commentaryStudy">
     <h3>Commentary &amp; AI Voice</h3>
-    <p class="muted">Prepare a source-grounded commentary prompt for ChatGPT, save verified commentary notes on this device, or listen to notes using your browser's text-to-speech voice. This app does not include copyrighted commentary books or an AI voice model.</p>
-    <label>Commentary passage reference<input id="commentaryRef" placeholder="e.g., Galatians 5:16"></label>
-    <label>Commentary source / author (optional)<input id="commentarySource" placeholder="e.g., Author, title, edition, page / URL"></label>
-    <label>Commentary notes<textarea id="commentaryNotes" rows="7" placeholder="Paste or write commentary notes here. Identify the source and distinguish quotation from your own summary."></textarea></label>
+    <p class="muted">Search the built-in Garner–Howes Baptist Commentary offline by Bible reference. You can also prepare a source-grounded prompt for ChatGPT, save your own study notes, and listen using your browser's text-to-speech voice. The app does not include an AI voice model.</p>
+    <label>Commentary passage reference<input id="commentaryRef" placeholder="e.g., Galatians 5:16 or Matthew 9:35-38"></label>
+    <div class="actions">
+      <button id="loadGarnerHowes" class="primary">Search Built-in Garner–Howes Commentary</button>
+      <button id="clearGarnerHowes" class="secondary">Clear Results</button>
+    </div>
+    <div id="garnerHowesResults" class="results" aria-live="polite"><p class="muted">Enter a Bible reference above and select Search to display the built-in commentary.</p></div>
+    <label>Commentary source / author (optional)<input id="commentarySource" placeholder="e.g., Garner–Howes, volume/author, page / entry"></label>
+    <label>Commentary notes<textarea id="commentaryNotes" rows="7" placeholder="Write your own observations or verified notes here. Built-in commentary results are displayed separately above."></textarea></label>
     <div class="actions">
       <button id="prepareCommentary" class="primary">Prepare AI Commentary in ChatGPT</button>
       <button id="saveCommentary" class="secondary">Save Commentary</button>
@@ -129,6 +145,46 @@
   <label>Word-study prompt<textarea id="wordOutput" rows="7" readonly></textarea></label>
   <button id="copyWordPrompt" class="secondary">Copy Word-Study Prompt</button>
 </section>
+
+
+  <section class="context-study" id="hebrewReferenceGuide">
+    <h3>Biblical Hebrew: Pronunciation, Niqqud &amp; Vowel Letters</h3>
+    <p class="muted">Reference guide for Masoretic Biblical Hebrew. Transliteration below follows a scholarly-style convention; pronunciation is an informed reading aid, not a recording of ancient speech. Always interpret a letter or sign in its complete pointed word and grammatical context.</p>
+    <h4>Consonants that may also serve as vowel letters (matres lectionis)</h4>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Letter</th><th>Name</th><th>Consonantal value</th><th>Possible vowel-letter function</th></tr></thead>
+      <tbody>
+        <tr><td dir="rtl">א</td><td>Aleph</td><td>ʾ (glottal stop historically; often not audibly realized in modern reading)</td><td>May help indicate a vowel in certain spellings; not automatically a vowel.</td></tr>
+        <tr><td dir="rtl">ה</td><td>He</td><td>h</td><td>Can mark a final vowel, especially word-finally; may also be consonantal h.</td></tr>
+        <tr><td dir="rtl">ו</td><td>Waw</td><td>w (traditional reading traditions may pronounce v)</td><td>Can indicate ō or ū; compare וֹ (ḥolem) and וּ (shureq). Plain ו may be consonantal.</td></tr>
+        <tr><td dir="rtl">י</td><td>Yod</td><td>y</td><td>Can indicate ē/ī in certain spellings; may also be consonantal y.</td></tr>
+      </tbody>
+    </table></div>
+    <h4>Common vowel signs (approximate transliteration)</h4>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Sign</th><th>Name</th><th>Usual scholarly value</th><th>Reading note</th></tr></thead>
+      <tbody>
+        <tr><td dir="rtl">ַ</td><td>Pataḥ</td><td>a</td><td>Short a-type vowel.</td></tr>
+        <tr><td dir="rtl">ָ</td><td>Qamets</td><td>ā</td><td>Often long a; qamets qatan is o and must be distinguished by context.</td></tr>
+        <tr><td dir="rtl">ֶ</td><td>Segol</td><td>e</td><td>Short e-type vowel.</td></tr>
+        <tr><td dir="rtl">ֵ</td><td>Tsere</td><td>ē</td><td>Long e-type vowel; spelling and syllable context matter.</td></tr>
+        <tr><td dir="rtl">ִ</td><td>Hireq</td><td>i</td><td>With yod, may represent hireq-yod (ī).</td></tr>
+        <tr><td dir="rtl">ֹ</td><td>Ḥolem</td><td>ō</td><td>With waw, may be ḥolem-waw (וֹ).</td></tr>
+        <tr><td dir="rtl">ֻ</td><td>Qibbuts</td><td>u</td><td>Short u-type vowel.</td></tr>
+        <tr><td dir="rtl">וּ</td><td>Shureq</td><td>û / u</td><td>Waw with dagesh functioning as a vowel sign, not a consonantal waw in that form.</td></tr>
+        <tr><td dir="rtl">ְ</td><td>Shewa</td><td>ə or zero</td><td>May be vocal or silent; do not assign a vowel sound mechanically.</td></tr>
+      </tbody>
+    </table></div>
+    <h4>Important reading distinctions</h4>
+    <ul>
+      <li><strong>Dagesh:</strong> distinguish dagesh lene in the בגדכפת letters from dagesh forte, which marks consonant doubling. The dot alone does not tell you which function applies.</li>
+      <li><strong>Begadkephat:</strong> ב ג ד כ פ ת have historically distinct stop/fricative realizations; the exact reading tradition should be stated.</li>
+      <li><strong>Shewa:</strong> vocal and silent shewa are determined by syllable structure and grammatical rules, not by the symbol alone.</li>
+      <li><strong>Matres lectionis:</strong> א ה ו י remain consonant letters in many occurrences. Their vowel-letter role is contextual and orthographic, not a permanent letter substitution.</li>
+      <li><strong>Pronunciation tradition:</strong> this guide uses a scholarly transliteration framework for Biblical Hebrew. Tiberian Masoretic pointing, reconstructed historical pronunciation, and modern Israeli pronunciation are not identical systems.</li>
+    </ul>
+    <div class="note"><strong>Lexical meaning safeguard:</strong> a concordance gloss is a short index aid, not a complete dictionary definition. The installed STEPBible Hebrew dataset supplies glosses and occurrence forms, but its extended Hebrew lexical definition field was excluded because the source records additional permission requirements. The app must therefore report “no extended definition supplied” rather than inventing one. Determine contextual meaning from the actual inflected form, syntax, immediate context, and a cited lexicon.</div>
+  </section>
 
 
 <section id="concordance" class="panel">
@@ -222,7 +278,7 @@
   <div id="savedList" class="results"></div>
 </section>
 </main>
-<footer><span>Biblical Exegesis Study Assistant 2.4.0</span><span>Local-first · KJV · No paid API required</span></footer>
-<script src="app.js?v=2.3.1" defer></script>
+<footer><span>Biblical Exegesis Study Assistant 2.5.0</span><span>Local-first · KJV · No paid API required</span></footer>
+<script src="app.js?v=2.5.0" defer></script>
 </body>
 </html>

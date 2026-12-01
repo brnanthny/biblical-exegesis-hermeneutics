@@ -35,6 +35,7 @@ const QUESTIONS = [
 ];
 const $ = id => document.getElementById(id);
 let db = null, bible = null, adbBible = null, deferredInstall = null;
+let garnerHowesData = null, garnerHowesPromise = null, builtInCommentaryPromptText = "";
 let occurrenceIndex = null;
 let orderedGreek = null, orderedHebrew = null;
 function status(message){ $("status").textContent = message; }
@@ -334,14 +335,14 @@ function showConcordanceDetail(index){
  <p><strong>Lemma:</strong> ${escapeHTML(e.lemma)} &nbsp; <strong>Identifier:</strong> ${escapeHTML(e.strongs||"Not supplied")}</p>
  <p><strong>Gloss:</strong> ${escapeHTML(e.gloss||"Not supplied")}</p>
  <p><strong>Part of speech:</strong> ${escapeHTML(e.partOfSpeech||"Not supplied")}</p>
- <p><strong>Lexical definition:</strong><br>${escapeHTML(e.definition||"No definition supplied by this dataset.")}</p>
+ <p><strong>Lexical definition:</strong><br>${escapeHTML(e.definition|| (e.language==="Hebrew" ? "No extended Hebrew definition supplied by this dataset. Use the gloss as an index aid only; consult a cited Hebrew lexicon for semantic range and contextual sense." : "No definition supplied by this dataset."))}</p>
  <p><strong>Occurrence-level morphology:</strong> ${escapeHTML(e.morphologyNote||"Consult individual occurrences; lemma-level parsing is not assumed.")}</p>
  <h4>Biblical occurrences (${occurrences.length})</h4><ol>${list}</ol>
  <p class="muted"><strong>Source:</strong> ${escapeHTML(e.source||"Not identified")} ${e.edition?` · Edition: ${escapeHTML(e.edition)}`:""}</p>
  <button class="primary" id="concToChat">Prepare contextual word-study prompt</button>`;
  $("concToChat").addEventListener("click",()=>{
   const occ=occurrences.map(o=>`${o.reference||""}: ${o.form||""} ${o.parsing||""} ${o.translation||""}`).join("\n");
-  const prompt=`Conduct a grammatical-historical word study. Do not invent missing data. Distinguish lexical gloss, semantic range, morphology of each actual occurrence, and contextual meaning.\n\nLanguage: ${e.language}\nOriginal form: ${e.original||""}\nLemma: ${e.lemma}\nTransliteration: ${e.transliteration||""}\nIdentifier: ${e.strongs||""}\nGloss: ${e.gloss||""}\nDefinition: ${e.definition||""}\nPart of speech: ${e.partOfSpeech||""}\nSource/edition: ${e.source||"STEP Bible / Tyndale House Cambridge"} / ${e.edition||"See occurrence edition labels"}\nOccurrences:\n${occ}\n\nExplain the form and parsing only where supplied, assess the word in its immediate passage context, compare relevant uses, and state what can and cannot be concluded. Identify any missing evidence.`;
+  const prompt=`Conduct a grammatical-historical word study. Do not invent missing data. Distinguish lexical gloss (an index aid, not a full definition), semantic range, morphology of each actual occurrence, syntax, and contextual meaning. For Hebrew, identify niqqud and possible matres lectionis only when the actual pointed form and grammatical context support the analysis; do not infer that א, ה, ו, or י is functioning as a vowel letter from the isolated letter alone. Do not invent a lexical definition when the dataset supplies only a gloss.\n\nLanguage: ${e.language}\nOriginal form: ${e.original||""}\nLemma: ${e.lemma}\nTransliteration: ${e.transliteration||""}\nIdentifier: ${e.strongs||""}\nGloss: ${e.gloss||""}\nDefinition: ${e.definition||""}\nPart of speech: ${e.partOfSpeech||""}\nSource/edition: ${e.source||"STEP Bible / Tyndale House Cambridge"} / ${e.edition||"See occurrence edition labels"}\nOccurrences:\n${occ}\n\nExplain the form and parsing only where supplied, assess the word in its immediate passage context, compare relevant uses, and state what can and cannot be concluded. Identify any missing evidence.`;
   $("chatgptPrompt").value=prompt;document.querySelector('[data-tab="chatgpt"]').click();status("Word-study prompt prepared. Review before sending to ChatGPT.");
  });
 }
@@ -396,6 +397,66 @@ function speakText(text,lang="en-US"){
  utterance.onerror=()=>status(`Voice playback failed. Check whether a ${lang} voice is installed on your device.`);
  window.speechSynthesis.speak(utterance);
 }
+
+async function loadGarnerHowesData(){
+ if(garnerHowesData)return garnerHowesData;
+ if(garnerHowesPromise)return garnerHowesPromise;
+ garnerHowesPromise=(async()=>{
+  status("Loading the built-in Garner–Howes commentary database…");
+  const response=await fetch("./data/Garner_Howes_Baptist_Commentary_v1.json.gz");
+  if(!response.ok)throw new Error("Commentary database download failed (HTTP "+response.status+").");
+  if(!("DecompressionStream" in window))throw new Error("This browser does not support local gzip decompression. Please update Chrome or use a current browser.");
+  const compressed=await response.arrayBuffer();
+  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const parsed=JSON.parse(await new Response(stream).text());
+  if(!parsed||!Array.isArray(parsed.entries)||parsed.entries.length<10000)throw new Error("The commentary database failed its integrity check.");
+  garnerHowesData=parsed;
+  return parsed;
+ })();
+ try{return await garnerHowesPromise;}catch(error){garnerHowesPromise=null;throw error;}
+}
+function commentaryReferenceParts(ref){
+ const m=String(ref).trim().match(/^(.+?)\s+(\d+)(?::(\d+)(?:\s*[-–]\s*(\d+))?)?$/);
+ if(!m)return null;
+ const book=findBookByName(m[1]);if(!book)return null;
+ const chapter=Number(m[2]),start=Number(m[3]||1),end=Number(m[4]||(m[3]?start:Number.MAX_SAFE_INTEGER));
+ if(chapter<1||chapter>book[2]||start<1||end<start)return null;
+ return {bookId:BOOKS.findIndex(b=>b[0]===book[0])+1,bookName:book[1],chapter,start,end};
+}
+function formatCommentaryVerseRange(entry){
+ return entry.startVerse===entry.endVerse?`v. ${entry.startVerse}`:`vv. ${entry.startVerse}–${entry.endVerse}`;
+}
+async function searchGarnerHowes(){
+ const ref=$("commentaryRef").value.trim();
+ if(!ref){status("Enter a Bible reference first.");return;}
+ const parsedRef=commentaryReferenceParts(ref);
+ if(!parsedRef){status("Use a reference such as Matthew 9:35-38 or Galatians 5:16.");return;}
+ const button=$("loadGarnerHowes");button.disabled=true;
+ try{
+  const data=await loadGarnerHowesData();
+  const hits=data.entries.filter(e=>e.book===parsedRef.bookId&&e.chapter===parsedRef.chapter&&e.startVerse<=parsedRef.end&&e.endVerse>=parsedRef.start);
+  builtInCommentaryPromptText=hits.map(e=>`${parsedRef.bookName} ${parsedRef.chapter}:${formatCommentaryVerseRange(e)} [Garner–Howes entry ${e.id}]\n${e.text}`).join("\n\n");
+  const results=$("garnerHowesResults");
+  if(!hits.length){
+   results.innerHTML="<p class='muted'>No commentary entry was indexed for that reference in this module. This does not establish that the source has no discussion elsewhere.</p>";
+   status("No matching Garner–Howes entries found for "+ref+".");
+   return;
+  }
+  const attribution=escapeHTML(data.attribution||"Garner–Howes Baptist Commentary");
+  results.innerHTML=`<p class="muted"><strong>${hits.length}</strong> matching source entr${hits.length===1?"y":"ies"} · ${escapeHTML(data.title)} ${escapeHTML(data.edition)} · ${attribution}. These are the commentators' historical observations, not automatically the final doctrinal conclusion.</p>`+
+   hits.map(e=>`<details class="commentary-entry"><summary><strong>${escapeHTML(parsedRef.bookName)} ${parsedRef.chapter}:${escapeHTML(formatCommentaryVerseRange(e))}</strong><span class="muted"> · Source entry ${e.id}</span></summary><div class="commentary-body">${escapeHTML(e.text)}</div></details>`).join("");
+  status(`Loaded ${hits.length} Garner–Howes commentary entr${hits.length===1?"y":"ies"} for ${ref}.`);
+ }catch(error){
+  $("garnerHowesResults").innerHTML=`<p class="muted">Could not load the built-in commentary: ${escapeHTML(error.message||String(error))}</p>`;
+  status("Garner–Howes commentary could not be loaded.");
+ }finally{button.disabled=false;}
+}
+function clearGarnerHowes(){
+ builtInCommentaryPromptText="";
+ $("garnerHowesResults").innerHTML="<p class='muted'>Commentary results cleared.</p>";
+ status("Built-in commentary results cleared.");
+}
+
 function commentaryKey(){
  return "commentary:"+$("commentaryRef").value.trim().toLowerCase().replace(/\\s+/g," ");
 }
@@ -413,7 +474,7 @@ async function loadCommentary(){
 async function prepareCommentary(){
  const ref=$("commentaryRef").value.trim();if(!ref){status("Enter a passage reference for the commentary study.");return;}
  const passage=getPassage(ref);if(!passage){status("Enter a valid passage reference and make sure the KJV library is installed.");return;}
- const prompt=`Prepare a careful verse-by-verse Bible commentary on ${ref} using the KJV and grammatical-historical method. Establish the human author's intended meaning before theological synthesis or application.\n\nKJV TEXT:\n${passage.text}\n\nSTUDY FRAMEWORK:\n${profileText()}\n\nSOURCE / USER NOTES (evaluate, do not assume):\nSource: ${$("commentarySource").value.trim()||"No commentary source supplied"}\n${$("commentaryNotes").value.trim()||"No user commentary notes supplied"}\n\nREQUIRED COMMENTARY FORMAT:\n1. Passage boundaries and immediate literary context.\n2. Author, audience, historical setting, and purpose; label uncertainty and do not invent historical details.\n3. Verse-by-verse explanation grounded in the KJV text.\n4. Grammar, syntax, key words, and Greek/Hebrew observations only when supported by identifiable source data; do not invent forms, parsing, or lexical definitions.\n5. Cross-references with an explanation of their relevance.\n6. Doctrinal implications, distinguishing explicit statements, necessary implications, and interpretive inferences.\n7. Fair treatment of significant alternative interpretations.\n8. Practical application clearly distinguished from original meaning.\n9. List sources actually consulted; never fabricate quotations, page numbers, citations, or commentator attributions.\n\nDo not reproduce copyrighted commentary text at length. Summarize in original words and identify sources.`;
+ const prompt=`Prepare a careful verse-by-verse Bible commentary on ${ref} using the KJV and grammatical-historical method. Establish the human author's intended meaning before theological synthesis or application.\n\nKJV TEXT:\n${passage.text}\n\nSTUDY FRAMEWORK:\n${profileText()}\n\nSOURCE / USER NOTES (evaluate, do not assume):\nSource: ${$("commentarySource").value.trim()||"No commentary source supplied"}\n${$("commentaryNotes").value.trim()||"No user commentary notes supplied"}\n\nBUILT-IN GARNER–HOWES SOURCE EXCERPTS (only if loaded for this passage; evaluate critically):\n${builtInCommentaryPromptText||"No built-in Garner–Howes excerpts selected."}\n\nREQUIRED COMMENTARY FORMAT:\n1. Passage boundaries and immediate literary context.\n2. Author, audience, historical setting, and purpose; label uncertainty and do not invent historical details.\n3. Verse-by-verse explanation grounded in the KJV text.\n4. Grammar, syntax, key words, and Greek/Hebrew observations only when supported by identifiable source data; do not invent forms, parsing, or lexical definitions.\n5. Cross-references with an explanation of their relevance.\n6. Doctrinal implications, distinguishing explicit statements, necessary implications, and interpretive inferences.\n7. Fair treatment of significant alternative interpretations.\n8. Practical application clearly distinguished from original meaning.\n9. List sources actually consulted; never fabricate quotations, page numbers, citations, or commentator attributions.\n\nDo not reproduce copyrighted commentary text at length. Summarize in original words and identify sources.`;
  $("chatgptPrompt").value=prompt;document.querySelector('[data-tab="chatgpt"]').click();status("Commentary prompt prepared. Review it, then copy and open ChatGPT.");
 }
 function initTabs(){
@@ -427,10 +488,12 @@ function initEvents(){
  $("readerMode").addEventListener("change",loadChapter);
  $("contextStudy").addEventListener("click",prepareContextStudy);
  $("prepareCommentary").addEventListener("click",prepareCommentary);
+ $("loadGarnerHowes").addEventListener("click",searchGarnerHowes);
+ $("clearGarnerHowes").addEventListener("click",clearGarnerHowes);
  $("saveCommentary").addEventListener("click",saveCommentary);
  $("loadCommentary").addEventListener("click",loadCommentary);
- $("commentaryRef").addEventListener("change",loadCommentary);
- $("speakCommentary").addEventListener("click",()=>speakText($("commentaryNotes").value,$("commentaryVoiceLang").value));
+ $("commentaryRef").addEventListener("change",()=>{builtInCommentaryPromptText="";$("garnerHowesResults").innerHTML="<p class='muted'>Reference changed. Search again to load commentary for this passage.</p>";loadCommentary();});
+ $("speakCommentary").addEventListener("click",()=>speakText([builtInCommentaryPromptText,$("commentaryNotes").value].filter(Boolean).join("\n\n"),$("commentaryVoiceLang").value));
  $("stopVoice").addEventListener("click",()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();status("Voice playback stopped.");});
  $("saveContextNotes").addEventListener("click",saveContextNotes);
  $("loadContextNotes").addEventListener("click",loadContextNotes);

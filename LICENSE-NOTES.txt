@@ -58,3 +58,21 @@ The app includes compressed, restructured verse-word records extracted from the 
 
 Version 2.4.0 note:
 The commentary workspace is a user-notes and AI-prompt feature, not a bundled commentary database. Browser/device speech synthesis is provided by the operating system/browser and may be unavailable for particular languages. Greek and Hebrew pronunciation is therefore approximate and must not be presented as a recording of ancient pronunciation.
+
+
+VERSION 2.5.0 ADDITIONAL SOURCE NOTES
+Garner–Howes Baptist Commentary of the Whole Bible:
+Publisher/source page: https://www.baptisttrainingcenter.org/resources
+The publisher states that the digital edition was released into the public domain and identifies the authors as conservative, independent, Landmark Missionary Baptists. The full commentary is included in the application as an indexed, compressed offline text database (see the Version 2.5.0 notes below).
+Classification caution: Baptist authorship is documented by the publisher; the individual authors' positions on Calvinism/non-Calvinism have not been independently verified for this build.
+
+
+VERSION 2.5.0 — GARNER–HOWES COMMENTARY DATASET
+Source module: Garner12.cmt.twm, Garner-Howes Baptist Commentary 1.2.
+The supplied source module was a SQLite database. Its commentary RTF fields were converted to UTF-8 plain text. Source topic IDs and Bible reference fields (book number, chapter, first verse, last verse) were retained in the generated dataset. One empty source record was omitted from the searchable dataset; no commentary wording was intentionally rewritten.
+Source attribution stored in the module: "The Garner-Howes Baptist Commentary: courtesy of the Blessed Hope Foundation 1985."
+Publisher/source page: https://www.baptisttrainingcenter.org/resources
+The publisher states that the digital edition was released into the public domain. Retain this attribution and source note when redistributing the app.
+Source module contained 11,632 records. The searchable database contains 11,631 non-empty entries covering 66 books and all 1,189 chapters.
+The publisher identifies the authors as conservative, independent, Landmark Missionary Baptists. This verifies the publisher's stated Baptist identity, but does not independently establish each author's soteriological position. The application therefore does not classify the work as definitively non-Calvinistic.
+The commentary represents historical human commentary, not inspired Scripture or an official doctrinal statement for every Baptist church. Evaluate it by the KJV text, grammatical-historical context, and Scripture.
