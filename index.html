@@ -8,12 +8,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.3.1">
-<title>Biblical Exegesis Study Assistant 2.3.1</title>
+<link rel="stylesheet" href="styles.css?v=2.4.0">
+<title>Biblical Exegesis Study Assistant 2.4.0</title>
 </head>
 <body>
 <header class="topbar">
-  <div><div class="eyebrow">KJV • Grammatical-Historical Method</div><h1>Biblical Exegesis Study Assistant</h1><div class="sub">Android PWA · Version 2.3.1</div></div>
+  <div><div class="eyebrow">KJV • Grammatical-Historical Method</div><h1>Biblical Exegesis Study Assistant</h1><div class="sub">Android PWA · Version 2.4.0</div></div>
   <button id="installBtn" class="secondary small hidden">Install</button>
 </header>
 <div id="status" class="status" role="status">Ready. KJV library has not been downloaded yet.</div>
@@ -79,6 +79,23 @@
   <label>Search KJV<input id="bibleSearch" placeholder="Search a word or phrase (e.g., compassion)"></label>
   <div id="bibleResults" class="results"></div>
   <article id="chapterView" class="scripture"><p class="muted">Download or import the KJV library, then select a book and chapter.</p></article>
+  <section class="context-study" id="commentaryStudy">
+    <h3>Commentary &amp; AI Voice</h3>
+    <p class="muted">Prepare a source-grounded commentary prompt for ChatGPT, save verified commentary notes on this device, or listen to notes using your browser's text-to-speech voice. This app does not include copyrighted commentary books or an AI voice model.</p>
+    <label>Commentary passage reference<input id="commentaryRef" placeholder="e.g., Galatians 5:16"></label>
+    <label>Commentary source / author (optional)<input id="commentarySource" placeholder="e.g., Author, title, edition, page / URL"></label>
+    <label>Commentary notes<textarea id="commentaryNotes" rows="7" placeholder="Paste or write commentary notes here. Identify the source and distinguish quotation from your own summary."></textarea></label>
+    <div class="actions">
+      <button id="prepareCommentary" class="primary">Prepare AI Commentary in ChatGPT</button>
+      <button id="saveCommentary" class="secondary">Save Commentary</button>
+      <button id="loadCommentary" class="secondary">Load Commentary</button>
+    </div>
+    <div class="grid two">
+      <label>Voice language<select id="commentaryVoiceLang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="fil-PH">Filipino</option></select></label>
+      <div class="actions voice-actions"><button id="speakCommentary" class="secondary">▶ Read Commentary Aloud</button><button id="stopVoice" class="secondary">■ Stop Voice</button></div>
+    </div>
+    <div class="note">Voice availability depends on the voices installed in your browser or Android device. Greek/Hebrew pronunciation uses the device's available language voice where supported; modern pronunciation is an approximation and is not a recording of ancient Koine Greek or Biblical Hebrew.</div>
+  </section>
   <section class="context-study">
     <h3>Verse Background &amp; Exegetical Context</h3>
     <p class="muted">Prepare a source-grounded study prompt for the selected passage. ChatGPT will analyze the author, audience, historical setting, literary context, grammar, meaning, and doctrinal implications. The app does not present generated commentary as a verified offline source.</p>
@@ -205,7 +222,7 @@
   <div id="savedList" class="results"></div>
 </section>
 </main>
-<footer><span>Biblical Exegesis Study Assistant 2.3.1</span><span>Local-first · KJV · No paid API required</span></footer>
+<footer><span>Biblical Exegesis Study Assistant 2.4.0</span><span>Local-first · KJV · No paid API required</span></footer>
 <script src="app.js?v=2.3.1" defer></script>
 </body>
 </html>

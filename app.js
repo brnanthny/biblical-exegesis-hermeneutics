@@ -142,8 +142,9 @@ function showOrderedWordDetail(index){
  const entry=concordanceEntries.find(e=>e.language===lang&&baseStrong&&String(e.strongs||"").replace(/[{}]/g,"").match(/^[GH]\d+/)?.[0]===baseStrong)
   ||concordanceEntries.find(e=>e.language===lang&&w.lemma&&e.lemma===w.lemma);
  const detail=$("readerWordDetail");if(!detail)return;
- detail.innerHTML=`<h4>${escapeHTML(lang)} word detail</h4><p class="word-detail-form">${escapeHTML(w.form||"")} <span class="muted">${escapeHTML(w.transliteration||"")}</span></p><p><strong>English rendering / gloss:</strong> ${escapeHTML(w.translation||w.gloss||"Not supplied")}</p><p><strong>Lemma:</strong> ${escapeHTML(w.lemma||entry?.lemma||"Not supplied")}</p><p><strong>Strong's / source identifier:</strong> ${escapeHTML(strong||"Not supplied")}</p><p><strong>Morphology:</strong> ${escapeHTML(w.morphology||"Not supplied")}</p>${w.editions?`<p><strong>Greek editions:</strong> ${escapeHTML(w.editions)}</p>`:""}${w.variants?`<p><strong>Recorded variant:</strong> ${escapeHTML(w.variants)}</p>`:""}${entry?`<p><strong>Concordance gloss:</strong> ${escapeHTML(entry.gloss||"Not supplied")} · <strong>Indexed occurrences:</strong> ${(entry.occurrences||[]).length.toLocaleString()}</p><p><strong>Concordance lemma:</strong> ${escapeHTML(entry.lemma)}</p>`:"<p class='muted'>Install the Greek/Hebrew concordance to see the full lexical entry and occurrence list.</p>"}<button class="secondary small" id="closeReaderWordDetail">Close word detail</button>`;
+ detail.innerHTML=`<h4>${escapeHTML(lang)} word detail</h4><p class="word-detail-form">${escapeHTML(w.form||"")} <span class="muted">${escapeHTML(w.transliteration||"")}</span></p><p><strong>English rendering / gloss:</strong> ${escapeHTML(w.translation||w.gloss||"Not supplied")}</p><p><strong>Lemma:</strong> ${escapeHTML(w.lemma||entry?.lemma||"Not supplied")}</p><p><strong>Strong's / source identifier:</strong> ${escapeHTML(strong||"Not supplied")}</p><p><strong>Morphology:</strong> ${escapeHTML(w.morphology||"Not supplied")}</p>${w.editions?`<p><strong>Greek editions:</strong> ${escapeHTML(w.editions)}</p>`:""}${w.variants?`<p><strong>Recorded variant:</strong> ${escapeHTML(w.variants)}</p>`:""}${entry?`<p><strong>Concordance gloss:</strong> ${escapeHTML(entry.gloss||"Not supplied")} · <strong>Indexed occurrences:</strong> ${(entry.occurrences||[]).length.toLocaleString()}</p><p><strong>Concordance lemma:</strong> ${escapeHTML(entry.lemma)}</p>`:"<p class='muted'>Install the Greek/Hebrew concordance to see the full lexical entry and occurrence list.</p>"}<div class="actions"><button class="secondary small" id="speakOriginalWord">🔊 Hear pronunciation</button><button class="secondary small" id="closeReaderWordDetail">Close word detail</button></div><p class="muted">Pronunciation is synthesized by your device, when a suitable Greek or Hebrew voice is available. It is an approximation, not a historical audio reconstruction.</p>`;
  $("closeReaderWordDetail").addEventListener("click",()=>{detail.innerHTML="";});
+ $("speakOriginalWord").addEventListener("click",()=>speakText(w.form||w.transliteration||"",lang==="Greek"?"el-GR":"he-IL"));
 }
 async function installOrderedText(language){
  const isGreek=language==="Greek",key=isGreek?"orderedGreek":"orderedHebrew",file=isGreek?"STEPBible_Ordered_Greek_v1.json.gz":"STEPBible_Ordered_Hebrew_v1.json.gz",button=$(isGreek?"installGreekText":"installHebrewText");
@@ -381,6 +382,40 @@ function doctrinePrompt(){
 function sermonPrompt(){
  return `Create a Bible teaching outline based on the passage below. First establish the author's intended meaning through grammatical-historical exegesis. Do not invent a KJV quotation or add unsupported historical / Greek / Hebrew claims. Quote KJV text in English even if the lesson language is Taglish.\n\nPassage: ${$("sermonRef").value}\nAudience: ${$("sermonAudience").value}\nFormat: ${$("sermonFormat").value}\nLanguage: ${$("sermonLanguage").value}\nTeaching aim: ${$("sermonAim").value}\n\nFramework:\n${profileText()}\n\nOutput: title, theme, aim, context, key verse, introduction, clear main points with verse-by-verse explanation, supporting cross-references, illustrations only where appropriate, application, conclusion, and discussion questions if suitable for the audience.`;
 }
+function speakText(text,lang="en-US"){
+ if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){status("Text-to-speech is not supported by this browser or device.");return;}
+ const value=String(text||"").trim();if(!value){status("There is no text to read aloud.");return;}
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(value);utterance.lang=lang;
+ const voices=window.speechSynthesis.getVoices();
+ const base=lang.toLowerCase().split("-")[0];
+ const voice=voices.find(v=>v.lang.toLowerCase()===lang.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(base));
+ if(voice)utterance.voice=voice;
+ utterance.onstart=()=>status(`Reading aloud (${lang}).`);
+ utterance.onend=()=>status("Voice playback finished.");
+ utterance.onerror=()=>status(`Voice playback failed. Check whether a ${lang} voice is installed on your device.`);
+ window.speechSynthesis.speak(utterance);
+}
+function commentaryKey(){
+ return "commentary:"+$("commentaryRef").value.trim().toLowerCase().replace(/\\s+/g," ");
+}
+async function saveCommentary(){
+ const ref=$("commentaryRef").value.trim();if(!ref){status("Enter a passage reference before saving commentary.");return;}
+ const record={reference:ref,source:$("commentarySource").value.trim(),notes:$("commentaryNotes").value,updated:new Date().toISOString()};
+ await storePut("data",record,commentaryKey());status(`Commentary notes saved locally for ${ref}.`);
+}
+async function loadCommentary(){
+ const ref=$("commentaryRef").value.trim();if(!ref){status("Enter a passage reference before loading commentary.");return;}
+ const record=await storeGet("data",commentaryKey());
+ $("commentarySource").value=record?.source||"";$("commentaryNotes").value=record?.notes||"";
+ status(record?`Saved commentary loaded for ${ref}.`:`No saved commentary found for ${ref}.`);
+}
+async function prepareCommentary(){
+ const ref=$("commentaryRef").value.trim();if(!ref){status("Enter a passage reference for the commentary study.");return;}
+ const passage=getPassage(ref);if(!passage){status("Enter a valid passage reference and make sure the KJV library is installed.");return;}
+ const prompt=`Prepare a careful verse-by-verse Bible commentary on ${ref} using the KJV and grammatical-historical method. Establish the human author's intended meaning before theological synthesis or application.\n\nKJV TEXT:\n${passage.text}\n\nSTUDY FRAMEWORK:\n${profileText()}\n\nSOURCE / USER NOTES (evaluate, do not assume):\nSource: ${$("commentarySource").value.trim()||"No commentary source supplied"}\n${$("commentaryNotes").value.trim()||"No user commentary notes supplied"}\n\nREQUIRED COMMENTARY FORMAT:\n1. Passage boundaries and immediate literary context.\n2. Author, audience, historical setting, and purpose; label uncertainty and do not invent historical details.\n3. Verse-by-verse explanation grounded in the KJV text.\n4. Grammar, syntax, key words, and Greek/Hebrew observations only when supported by identifiable source data; do not invent forms, parsing, or lexical definitions.\n5. Cross-references with an explanation of their relevance.\n6. Doctrinal implications, distinguishing explicit statements, necessary implications, and interpretive inferences.\n7. Fair treatment of significant alternative interpretations.\n8. Practical application clearly distinguished from original meaning.\n9. List sources actually consulted; never fabricate quotations, page numbers, citations, or commentator attributions.\n\nDo not reproduce copyrighted commentary text at length. Summarize in original words and identify sources.`;
+ $("chatgptPrompt").value=prompt;document.querySelector('[data-tab="chatgpt"]').click();status("Commentary prompt prepared. Review it, then copy and open ChatGPT.");
+}
 function initTabs(){
  document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===btn));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===btn.dataset.tab));}));
 }
@@ -391,6 +426,12 @@ function initEvents(){
  $("installHebrewText").addEventListener("click",()=>installOrderedText("Hebrew"));
  $("readerMode").addEventListener("change",loadChapter);
  $("contextStudy").addEventListener("click",prepareContextStudy);
+ $("prepareCommentary").addEventListener("click",prepareCommentary);
+ $("saveCommentary").addEventListener("click",saveCommentary);
+ $("loadCommentary").addEventListener("click",loadCommentary);
+ $("commentaryRef").addEventListener("change",loadCommentary);
+ $("speakCommentary").addEventListener("click",()=>speakText($("commentaryNotes").value,$("commentaryVoiceLang").value));
+ $("stopVoice").addEventListener("click",()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();status("Voice playback stopped.");});
  $("saveContextNotes").addEventListener("click",saveContextNotes);
  $("loadContextNotes").addEventListener("click",loadContextNotes);
  $("contextRef").addEventListener("change",loadContextNotes);

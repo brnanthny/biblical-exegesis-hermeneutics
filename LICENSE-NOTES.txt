@@ -54,3 +54,7 @@ The app includes compressed, restructured verse-word records extracted from the 
 - Attribution: STEP Bible (https://www.stepbible.org/) and Tyndale House Cambridge. The source repository identifies these datasets as CC BY 4.0. Changes: extracted the ordered word records, converted them to compact JSON verse maps, gzip-compressed them, and retained source fields needed for display.
 - Source-data notes and edition labels are preserved in the app. Greek source versification follows SBL/modern texts and can differ from KJV at documented passages. Hebrew source notes describe the versification basis and special cases.
 - The original-language word sequence and its supplied glosses are not a claim of exact one-to-one alignment with the KJV or ADB 1905.
+
+
+Version 2.4.0 note:
+The commentary workspace is a user-notes and AI-prompt feature, not a bundled commentary database. Browser/device speech synthesis is provided by the operating system/browser and may be unavailable for particular languages. Greek and Hebrew pronunciation is therefore approximate and must not be presented as a recording of ancient pronunciation.

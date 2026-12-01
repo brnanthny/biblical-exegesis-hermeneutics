@@ -39,3 +39,11 @@ IMPORTANT
 
 SOURCE / LICENSING
 See LICENSE-NOTES.txt for source attribution, textual-basis notes, and license information. The concordance is derived from STEPBible-Data; retain the included attribution and license notes when redistributing.
+
+
+VERSION 2.4.0 ADDITIONS
+- Commentary workspace: prepare a source-grounded AI commentary prompt for a selected KJV passage, record the commentary source/author, and save/load notes locally by passage reference.
+- Commentary read-aloud: uses the browser/device Web Speech API when available. Available languages and voice quality depend on the installed browser/system voices.
+- Original-language pronunciation: the Greek/Hebrew word detail panel includes a synthesized pronunciation control using an available el-GR or he-IL voice. This is a modern/device-generated approximation, not reconstructed ancient audio.
+- No copyrighted commentary library or paid AI voice model is bundled. AI commentary is generated only after the user copies the prompt to their own ChatGPT session.
+- For historical accuracy, AI prompts instruct the model not to invent quotations, parsing, lexical definitions, historical details, source citations, or commentator attributions.
