@@ -8,12 +8,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.5.0">
-<title>Biblical Exegesis Study Assistant 2.5.0</title>
+<link rel="stylesheet" href="styles.css?v=2.6.1">
+<title>Biblical Exegesis Study Assistant 2.6.1</title>
 </head>
 <body>
 <header class="topbar">
-  <div><div class="eyebrow">KJV • Grammatical-Historical Method</div><h1>Biblical Exegesis Study Assistant</h1><div class="sub">Android PWA · Version 2.5.0</div></div>
+  <div><div class="eyebrow">KJV • Grammatical-Historical Method</div><h1>Biblical Exegesis Study Assistant</h1><div class="sub">Android PWA · Version 2.6.1</div></div>
   <button id="installBtn" class="secondary small hidden">Install</button>
 </header>
 <div id="status" class="status" role="status">Ready. KJV library has not been downloaded yet.</div>
@@ -22,6 +22,7 @@
   <button class="tab" data-tab="bible">KJV Bible</button>
   <button class="tab" data-tab="questions">13 Questions</button>
   <button class="tab" data-tab="words">Greek / Hebrew</button>
+  <button class="tab" data-tab="language">Grammar &amp; Text Analyzer</button>
   <button class="tab" data-tab="concordance">Concordance</button>
   <button class="tab" data-tab="doctrine">Doctrine</button>
   <button class="tab" data-tab="sermon">Sermon Builder</button>
@@ -165,7 +166,7 @@
       <thead><tr><th>Sign</th><th>Name</th><th>Usual scholarly value</th><th>Reading note</th></tr></thead>
       <tbody>
         <tr><td dir="rtl">ַ</td><td>Pataḥ</td><td>a</td><td>Short a-type vowel.</td></tr>
-        <tr><td dir="rtl">ָ</td><td>Qamets</td><td>ā</td><td>Often long a; qamets qatan is o and must be distinguished by context.</td></tr>
+        <tr><td dir="rtl">ָ</td><td>Qamets / qamets qatan</td><td>ā / ō</td><td>The same sign can represent qamets or qamets qatan; determine the value from syllable, stress, and grammatical context.</td></tr>
         <tr><td dir="rtl">ֶ</td><td>Segol</td><td>e</td><td>Short e-type vowel.</td></tr>
         <tr><td dir="rtl">ֵ</td><td>Tsere</td><td>ē</td><td>Long e-type vowel; spelling and syllable context matter.</td></tr>
         <tr><td dir="rtl">ִ</td><td>Hireq</td><td>i</td><td>With yod, may represent hireq-yod (ī).</td></tr>
@@ -173,6 +174,9 @@
         <tr><td dir="rtl">ֻ</td><td>Qibbuts</td><td>u</td><td>Short u-type vowel.</td></tr>
         <tr><td dir="rtl">וּ</td><td>Shureq</td><td>û / u</td><td>Waw with dagesh functioning as a vowel sign, not a consonantal waw in that form.</td></tr>
         <tr><td dir="rtl">ְ</td><td>Shewa</td><td>ə or zero</td><td>May be vocal or silent; do not assign a vowel sound mechanically.</td></tr>
+        <tr><td dir="rtl">ֲ</td><td>Ḥateph-pataḥ</td><td>reduced a</td><td>Composite shewa, normally under a guttural; distinguish from simple shewa.</td></tr>
+        <tr><td dir="rtl">ֱ</td><td>Ḥateph-segol</td><td>reduced e</td><td>Composite shewa, normally under a guttural; pronunciation depends on the reading tradition.</td></tr>
+        <tr><td dir="rtl">ֳ</td><td>Ḥateph-qamets</td><td>reduced o</td><td>Composite shewa, normally under a guttural; not the same sign as qamets qatan.</td></tr>
       </tbody>
     </table></div>
     <h4>Important reading distinctions</h4>
@@ -186,6 +190,177 @@
     <div class="note"><strong>Lexical meaning safeguard:</strong> a concordance gloss is a short index aid, not a complete dictionary definition. The installed STEPBible Hebrew dataset supplies glosses and occurrence forms, but its extended Hebrew lexical definition field was excluded because the source records additional permission requirements. The app must therefore report “no extended definition supplied” rather than inventing one. Determine contextual meaning from the actual inflected form, syntax, immediate context, and a cited lexicon.</div>
   </section>
 
+
+
+<section id="language" class="panel">
+  <h2>Original-Language Grammar &amp; Text Analyzer</h2>
+  <p class="muted">Reference-based analysis using the bundled STEPBible ordered text datasets. The analyzer reports source data; it does not invent parsing, lexical definitions, or syntactical conclusions.</p>
+  <div class="grid two">
+    <label>Passage reference<input id="languageRef" placeholder="e.g., Matthew 9:35-38 or Genesis 1:1-3"></label>
+    <label>Analysis scope<select id="languageScope"><option value="both">Original text + 13 questions</option><option value="original">Original-language text only</option><option value="questions">13-question observation only</option></select></label>
+  </div>
+  <div class="actions"><button id="runLanguageAnalysis" class="primary">Analyze Passage</button><button id="copyLanguageAnalysis" class="secondary">Copy Analysis</button><button id="sendLanguageAnalysis" class="secondary">Copy &amp; Open ChatGPT</button></div>
+  <div id="languageAnalysisStatus" class="note">Install the ordered Greek NT and Hebrew OT text from the KJV Bible tab. Download the KJV library to enable passage text and the 13-question observation workflow.</div>
+  <div id="languageAnalysisOutput" class="analysis-output"></div>
+  <label>Prepared analysis<textarea id="languageAnalysisText" rows="10" readonly placeholder="Run a passage analysis to prepare a source-grounded report."></textarea></label>
+  <details class="context-study">
+    <summary><strong>Greek Grammar Library — Koine Greek</strong></summary>
+    <h3>Alphabet, letters, and pronunciation</h3>
+    <p>The Greek alphabet has 24 letters. Distinguish letter name, written form, transliteration, and pronunciation. The app's word transliterations come from STEPBible; they are not a phonetic reconstruction.</p>
+    <p><strong>Vowels:</strong> α, ε, η, ι, ο, υ, ω. <strong>Common diphthongs:</strong> αι, ει, οι, αυ, ευ, ου, υι, with pronunciation depending on the pronunciation system and historical period.</p>
+    <p><strong>Consonants:</strong> β, γ, δ, ζ, θ, κ, λ, μ, ν, ξ, π, ρ, σ/ς, τ, φ, χ, ψ. Sigma has final form ς at word-end. Gamma before γ, κ, χ, or ξ may be pronounced with a nasal sound in common Koine teaching systems.</p>
+    <p><strong>Breathing marks:</strong> smooth breathing (᾿) indicates no initial /h/; rough breathing (῾) indicates initial /h/. Accents (acute, grave, circumflex) mark pitch/accentual distinctions in the written tradition; do not treat them as a complete guide to modern stress pronunciation.</p>
+    <h3>Nominal morphology</h3>
+    <p><strong>Cases:</strong> nominative (commonly subject/predicate nominative), genitive (often relation/source/possession), dative (often indirect object, means, sphere, or relation), accusative (often direct object or extent), vocative (direct address). These are common functions, not mechanical one-to-one rules.</p>
+    <p><strong>Articles, nouns, adjectives, pronouns:</strong> examine case, number, and gender agreement; identify the syntactic head and the phrase or clause in which the form occurs. The article may mark substantival use or participate in an attributive construction; context determines function.</p>
+    <p><strong>Prepositions:</strong> interpret the preposition together with its governed case and the construction; avoid assigning a fixed English gloss without context.</p>
+    <h3>Verbal morphology and syntax</h3>
+    <p><strong>Principal categories:</strong> tense-form/aspect, voice, mood, person, and number. In Koine exegesis, tense-form often concerns aspect; the indicative also commonly locates an event in time. Do not reduce every tense-form to a simple English time label.</p>
+    <p><strong>Voice:</strong> active, middle, and passive forms require contextual interpretation; middle forms may express a range of subject-involved meanings. <strong>Mood:</strong> indicative, subjunctive, imperative, and optative have distinct grammatical uses, but no single gloss covers every occurrence.</p>
+    <p><strong>Participles:</strong> verbal adjectives that may function attributively, substantivally, or adverbially (e.g., temporal, causal, concessive, means, attendant circumstance); syntax and context determine the function. <strong>Infinitives:</strong> verbal nouns with uses including complementary, purpose, result, and articular constructions.</p>
+    <p><strong>Clauses:</strong> identify conjunctions, relative clauses, conditional constructions, purpose/result clauses, indirect discourse, and participial relationships. Trace the main finite verb and clause boundaries before drawing theological conclusions.</p>
+    <h3>Textual and methodological cautions</h3>
+    <p>The ordered text dataset is identified in the app as STEPBible TAGNT with NA27/28-oriented source text and recorded edition/variant data; it is not a pure Textus Receptus transcription. Preserve the supplied morphology code and consult the dataset's code table before expanding it. Transliteration is not the same as pronunciation, and a lexeme's gloss is not a full contextual definition.</p>
+
+    <details class="context-study">
+      <summary><strong>Expanded Greek Grammar Reference — Declension, Verbal Formation &amp; Syntax</strong></summary>
+      <h3>1. Alphabet, sound system, and orthography</h3>
+      <p><strong>Letter identity:</strong> distinguish the name of a letter, its majuscule/minuscule shape, its transliteration, and its sound in a stated pronunciation convention. The 24-letter alphabet is not a one-to-one phonetic transcription of every Koine period or reading tradition.</p>
+      <p><strong>Vowels and quantity:</strong> ε and ο are conventionally short; η and ω conventionally long; α, ι, and υ can participate in long/short distinctions. Do not infer historical vowel quantity solely from a modern pronunciation.</p>
+      <p><strong>Diphthongs:</strong> common written combinations include αι, ει, οι, αυ, ευ, ου, and υι. A diaeresis (¨) can show that adjacent vowels are not functioning as a diphthong. Iota subscript (ᾳ, ῃ, ῳ) is an orthographic feature in the relevant forms; it is not a separate consonant.</p>
+      <p><strong>Breathing and accent:</strong> rough breathing marks initial /h/ in the conventional scholarly reading; smooth breathing indicates its absence. Acute, grave, and circumflex are accent marks in the polytonic writing system. Enclitics and proclitics affect accentuation; accents should not be treated as a complete guide to reconstructed Koine speech.</p>
+      <h3>2. Nouns, articles, adjectives, and pronouns</h3>
+      <p><strong>Declension:</strong> learn first-, second-, and third-declension patterns, but identify a noun from its lexical form and actual inflected ending rather than assuming every ending is regular. Third-declension stems may show consonant changes, vowel changes, or contractions between the stem and ending.</p>
+      <p><strong>Case and function:</strong> case endings mark grammatical relationships, but case meaning is determined by syntax and construction. The genitive, for example, has multiple relational uses; the dative can express several kinds of relationship; the accusative is not limited to a direct object.</p>
+      <p><strong>Article:</strong> examine agreement in case, gender, and number; distinguish attributive, predicate, and substantival uses. The presence of the article does not automatically make a noun definite in every context, and its absence does not automatically make a noun indefinite.</p>
+      <p><strong>Adjectives and pronouns:</strong> check agreement and syntactic head. Study personal, demonstrative, relative, interrogative, indefinite, reflexive, reciprocal, and possessive forms. A relative pronoun's case is determined by its function in its own clause, while gender and number normally relate to its antecedent.</p>
+      <p><strong>Prepositions:</strong> record the preposition and the case it governs in the actual construction. Some prepositions take more than one case, and the case can contribute to the construction's meaning. Do not assign a fixed English gloss without examining the phrase.</p>
+      <h3>3. Verbal morphology and formation</h3>
+      <p><strong>Parsing categories:</strong> identify lexical stem, tense-form, voice, mood, person, and number for finite verbs. For participles, also identify case, gender, and number. For infinitives, identify tense-form and voice where the form permits.</p>
+      <p><strong>Principal parts:</strong> Greek verbs may use different stems across present, future, aorist, perfect active, perfect middle/passive, and aorist passive formations. A dictionary's principal parts help identify irregular forms; do not assume that all forms can be derived mechanically from the present stem.</p>
+      <p><strong>Augment:</strong> the augment is associated especially with past indicative forms (not every verb form). It may be syllabic (commonly ἐ-) or temporal (initial vowel lengthening), and compound verbs often place it after the preverb. Its presence and form must be checked against the particular verb and form.</p>
+      <p><strong>Reduplication:</strong> reduplication is a characteristic feature of perfect-system formations, but its shape varies, especially with initial vowels, consonant clusters, and irregular verbs. Do not confuse every initial epsilon with an augment.</p>
+      <p><strong>Contract verbs:</strong> verbs with stems in α, ε, or ο may contract with the following thematic vowel or ending. Learn the contraction patterns and recognize that the contracted surface form may conceal the underlying sequence.</p>
+      <p><strong>μι-verbs:</strong> learn the distinctive present-system endings and stem patterns of common athematic verbs such as δίδωμι, τίθημι, and ἵστημι. Do not parse them by simply applying the regular -ω verb paradigm.</p>
+      <h3>4. Tense-form, aspect, voice, and mood</h3>
+      <p><strong>Aspect and time:</strong> distinguish the verbal form's aspectual viewpoint from temporal reference. The present/imperfect system is commonly associated with imperfective aspect; the aorist system with perfective aspect; and the perfect system with a state/result-oriented viewpoint, though scholarly descriptions and individual constructions require care. In the indicative, tense-forms also participate in temporal reference. Outside the indicative, temporal reference is often more dependent on context and construction.</p>
+      <p><strong>Do not overstate:</strong> an aorist does not automatically mean “once,” “instantaneous,” or “completed in the past”; a present does not automatically mean “continuous”; and a perfect does not always mean a present state caused by a past action. Determine the force in context.</p>
+      <p><strong>Voice:</strong> distinguish active, middle, and passive morphology. Middle forms have a range of subject-involved functions; some verbs are deponent or middle-only in particular forms. Do not translate every middle as “-self,” nor assume every middle form has a distinct reflexive meaning.</p>
+      <p><strong>Mood:</strong> indicative, subjunctive, optative, and imperative forms participate in different kinds of assertion, possibility, desire, command, and subordinate constructions. Mood labels are starting points, not complete interpretations of a clause.</p>
+      <h3>5. Participles, infinitives, and clauses</h3>
+      <p><strong>Participles:</strong> a participle combines verbal properties with adjectival agreement (case, gender, number). Examine attributive, substantival, and adverbial/circumstantial uses. Possible contextual relations include time, cause, concession, condition, purpose, means, and attendant circumstance; these are interpretive labels that must be argued from syntax and context, not selected from the form alone.</p>
+      <p><strong>Genitive absolute:</strong> identify a genitive noun/pronoun with a genitive participle that forms a grammatically independent circumstantial construction. Do not label every genitive participle a genitive absolute.</p>
+      <p><strong>Infinitives:</strong> study complementary, purpose, result, epexegetical, and articular infinitives. In an accusative-and-infinitive construction, determine the syntactical role of the accusative rather than treating it as an ordinary direct object automatically.</p>
+      <p><strong>Clauses:</strong> trace main and subordinate clauses; identify conditional protasis/apodosis, relative clauses, purpose/result clauses, causal/temporal clauses, indirect discourse, questions, and conjunctions. Conditional “classes” describe grammatical patterns and the speaker's presentation of a condition; they do not by themselves prove whether a condition is true or false in reality.</p>
+      <p><strong>Discourse:</strong> observe connective particles (e.g., καί, δέ, γάρ, οὖν), topic/focus, word order, repetition, and paragraph flow. Do not infer a theological conclusion from a particle or word order in isolation.</p>
+      <h3>6. Greek analysis checklist</h3>
+      <ol>
+        <li>Confirm the exact text form and textual basis/edition.</li>
+        <li>Identify the lemma and the actual inflected form.</li>
+        <li>Parse only what the form and a reliable morphology source support.</li>
+        <li>Identify phrase and clause boundaries before assigning syntactical function.</li>
+        <li>Assess semantic range in the author's usage and immediate context.</li>
+        <li>State the exegetical inference separately from the grammatical observation.</li>
+      </ol>
+      <p class="note"><strong>Source-data limitation:</strong> the bundled Greek ordered-text records include forms, transliteration, English alignment, lemma, Strong's identifier, morphology code, gloss, editions, and recorded variants where supplied. A code is not a full grammatical explanation. The analyzer preserves the code and does not claim to decode every code or perform automatic syntax parsing.</p>
+    </details>
+  </details>
+  <details class="context-study">
+    <summary><strong>Hebrew Grammar Library — Biblical Hebrew</strong></summary>
+    <h3>Consonants and reading</h3>
+    <p>Biblical Hebrew is written right-to-left. The consonantal alphabet has 22 letters. Five letters have special final forms: כ/ך, מ/ם, נ/ן, פ/ף, צ/ץ. Letter names and sounds must be distinguished from the vowel points written around or within consonants.</p>
+    <p><strong>Begadkephat:</strong> ב ג ד כ פ ת may have stop or fricative realizations in the Masoretic tradition; dagesh in these letters is relevant to the distinction. <strong>Dagesh forte</strong> marks consonant doubling; <strong>dagesh lene</strong> marks the stop realization in the relevant Begadkephat letters. Do not confuse the two.</p>
+    <h3>Niqqud and syllables</h3>
+    <p>Vowel points (niqqud) include pataḥ (ַ), qamets (ָ), segol (ֶ), tsere (ֵ), hireq (ִ), holam (ֹ), qibbuts (ֻ), and qamets-hatuf where the tradition and context require that distinction. Shewa (ְ) may be vocal or silent; its role depends on syllable position and grammatical context. Do not assign a pronunciation by symbol alone without examining the word.</p>
+    <p>Distinguish long, short, and reduced vowels as a grammatical description, while remembering that historical vowel quantity and later pronunciation traditions are not identical. The Masoretic Tiberian pointing is the primary written reference in this guide; reconstructed ancient pronunciation and modern Israeli pronunciation are different systems.</p>
+    <h3>Matres lectionis and vowel letters</h3>
+    <p>א, ה, ו, and י can function as consonants or as vowel letters (matres lectionis), depending on the specific word and orthographic context. They do not function as vowels in every occurrence. וּ (shureq) and וֹ (ḥolem-waw) are vowel-bearing uses of waw; consonantal ו is distinct. י may be consonantal yod or part of a vowel spelling such as hireq-yod or tsere-yod. ה at word-end may function as a vowel letter in some forms, but must be assessed in context.</p>
+    <h3>Nominal and verbal morphology</h3>
+    <p><strong>Nouns:</strong> examine gender, number, state (absolute/construct), and construct-chain relationships. <strong>Pronouns:</strong> distinguish independent pronouns and pronominal suffixes; identify the antecedent from syntax and context. <strong>Adjectives:</strong> examine agreement and attributive or predicative use.</p>
+    <p><strong>Verbs:</strong> identify the stem/binyan (Qal, Niphal, Piel, Pual, Hiphil, Hophal, Hithpael), conjugation/form (e.g., qatal, yiqtol, wayyiqtol, weqatal, imperative, infinitive construct/absolute, participle), person, gender, and number where applicable. Binyan labels are morphological categories; do not assume that a stem has one invariant English meaning.</p>
+    <p><strong>Syntax:</strong> examine verbal clauses, nominal clauses, word order, waw-consecutive forms, construct chains, particles, prepositional phrases, and discourse relationships. Hebrew word order and verbal forms must be interpreted in clause and discourse context.</p>
+    <h3>Pronunciation and source limitations</h3>
+    <p>The STEPBible ordered Hebrew dataset is based on TAHOT/Leningrad-oriented records. Its transliteration is a dataset representation, not a guarantee of reconstructed historical pronunciation. The bundled Hebrew concordance supplies short glosses and occurrence data, not a complete scholarly lexicon; do not expand a gloss into a full definition without consulting a cited lexicon.</p>
+
+    <details class="context-study">
+      <summary><strong>Expanded Hebrew Grammar Reference — Vowels, Weak Verbs, Accents &amp; Syntax</strong></summary>
+      <h3>1. Consonants, gutturals, and orthography</h3>
+      <p><strong>Alphabet and final forms:</strong> Biblical Hebrew has 22 consonantal letters. ך ם ן ף ץ are positional final forms of כ מ נ פ צ; they are not additional alphabet letters. Distinguish consonant identity from the vowel points placed around or within the consonant.</p>
+      <p><strong>Gutturals:</strong> א, ה, ח, ע are commonly grouped as gutturals for grammatical purposes; ר shares some phonological/orthographic restrictions but is not identical in every rule. Gutturals generally resist dagesh forte and often affect adjacent vowels or take composite shewa. Rules have exceptions and must be checked in the particular form.</p>
+      <p><strong>Begadkephat:</strong> ב ג ד כ פ ת have stop/fricative distinctions in the Tiberian reading tradition. Dagesh lene is associated with the stop realization in the relevant contexts; dagesh forte marks doubling. The presence of a dot must be interpreted from position, morphology, and the consonant involved.</p>
+      <h3>2. Vowels, reduced vowels, and syllables</h3>
+      <p><strong>Full and reduced vowels:</strong> learn the sign, name, conventional transliteration, and syllabic behavior separately. The familiar signs include pataḥ, qamets, segol, tsere, hireq, ḥolem, and qibbuts. The hateph/composite shewas are ḥateph-pataḥ (ֲ), ḥateph-segol (ֱ), and ḥateph-qamets (ֳ), normally associated with guttural consonants.</p>
+      <p><strong>Qamets and qamets qatan:</strong> the same basic sign (ָ) can represent qamets (commonly ā in scholarly transliteration) or qamets qatan (commonly ō). Qamets qatan is associated with a short o-class vowel and often occurs in a closed, unaccented syllable, but the student must apply syllable and accent rules rather than classify every qamets by appearance alone. Some printed texts distinguish qamets qatan with a special mark; many do not.</p>
+      <p><strong>Qibbuts and shureq:</strong> qibbuts (ֻ) and shureq (וּ) are distinct written signs commonly representing u-class vowels. Do not confuse shureq with consonantal waw plus a separate vowel in other spellings.</p>
+      <p><strong>Open and closed syllables:</strong> an open syllable ends in a vowel; a closed syllable ends in a consonant. Syllable division interacts with vowel quality, stress, shewa, and morphology. These are patterns with exceptions, not a substitute for analyzing the whole pointed form.</p>
+      <p><strong>Shewa:</strong> distinguish vocal shewa, which has a reduced vowel-like realization in the relevant reading tradition, from silent shewa, which marks the absence of a vowel and helps close a syllable. Learn the standard positional rules and their qualifications; do not pronounce every shewa as “e” or treat every shewa as silent.</p>
+      <p><strong>Furtive pataḥ:</strong> in certain word-final guttural consonants, pataḥ is written before the consonant but pronounced before it. It is a specific orthographic/pronunciation pattern, not a general rule for every pataḥ.</p>
+      <h3>3. Accentuation and Masoretic signs</h3>
+      <p><strong>Masoretic accents:</strong> the Tiberian accent system marks both stress and relationships in the reading/phrasing of the text. Accents are commonly described as disjunctive or conjunctive, with hierarchical grouping. They can assist in identifying phrase boundaries, but they should be read within the verse's poetic/prose structure and the specific accent system.</p>
+      <p><strong>Stress:</strong> many Hebrew words are stressed on the final syllable (milraʿ), while others have penultimate stress (mileʿel). Accent marks and morphological forms help identify stress; do not infer stress from English transliteration alone.</p>
+      <h3>4. Matres lectionis and spelling</h3>
+      <p><strong>Contextual classification:</strong> א, ה, ו, and י can serve as consonants or as vowel letters in particular spellings. Examine the word's pointing, position, lexical spelling, and morphology. וֹ may represent ḥolem-waw and וּ shureq; plain ו may be consonantal. י may be consonantal or part of hireq-yod/tsere-yod spellings. Final ה may indicate a final vowel in some forms but can also be part of the consonantal spelling. Never classify a letter in isolation.</p>
+      <h3>5. Nouns, suffixes, and construct chains</h3>
+      <p><strong>Nouns:</strong> identify gender, number, state (absolute/construct), and the lexical pattern. Some nouns have irregular or historically conditioned plural forms. A noun's grammatical gender is not necessarily the biological sex of its referent.</p>
+      <p><strong>Construct chain:</strong> a construct noun is closely linked to a following genitive-like complement. The first noun's form and stress may change; definiteness is commonly determined by the final member of the chain. Analyze the whole chain rather than translating each word independently.</p>
+      <p><strong>Pronominal suffixes:</strong> suffixes attached to nouns, prepositions, and verbs can represent possessors, objects, or other grammatical participants. Identify the host word and the suffix's person, gender, and number, then establish its referent from syntax and context.</p>
+      <h3>6. Verbal morphology: strong and weak roots</h3>
+      <p><strong>Seven major stems (binyanim):</strong> Qal, Niphal, Piel, Pual, Hiphil, Hophal, and Hithpael are useful morphological labels. Their typical patterns can correlate with voice, intensity, causation, or other lexicalized functions, but no binyan has one invariant English meaning. Determine the verb's lexical use and construction in context.</p>
+      <p><strong>Conjugational forms:</strong> distinguish qatal, yiqtol, wayyiqtol, weqatal, imperative, jussive, cohortative, infinitive construct, infinitive absolute, and participle where applicable. These labels describe forms; their temporal, aspectual, modal, and discourse values are interpreted in clause and discourse context. The relationship between tense, aspect, and modality in Biblical Hebrew is a subject of scholarly discussion.</p>
+      <p><strong>Strong roots:</strong> a strong triliteral root retains its three radicals relatively clearly across a paradigm. Learn the Qal patterns first, then compare derived stems and affixes.</p>
+      <p><strong>Weak-root classes:</strong> learn verbs with first-root gutturals (Pe-Guttural), first נ (Pe-Nun), first י/ו (Pe-Yod/Pe-Waw), middle ו/י (hollow/Ayin-Waw or Ayin-Yod), repeated second/third radicals (geminate), final ה (Lamed-He), and final א (Lamed-Aleph). Doubly weak verbs combine more than one pattern. Weak roots often show assimilation, contraction, vowel change, or loss of a radical in particular forms.</p>
+      <p><strong>Irregular/common verbs:</strong> verbs such as היה, הלך, נתן, לקח, and ידע have forms that should be learned from attested paradigms rather than forced into a regular pattern.</p>
+      <h3>7. Syntax and discourse</h3>
+      <p><strong>Clause types:</strong> distinguish verbal clauses and nominal/verbless clauses. A Hebrew clause need not contain an overt form of “to be.” Identify the predicate and its subject/complement from morphology and context.</p>
+      <p><strong>Word order:</strong> Biblical Hebrew word order is flexible and affected by clause type, information structure, genre, and discourse. VSO is common in narrative clauses, but it is not a universal rule. Fronting can mark topic, focus, contrast, or other discourse effects.</p>
+      <p><strong>Waw forms:</strong> analyze waw-conjunction, wayyiqtol, weqatal, and other waw-prefixed forms morphologically. Avoid the simplistic claim that waw always “changes” a tense. The form, clause position, discourse sequence, and genre all matter.</p>
+      <p><strong>Particles and relations:</strong> examine negation, interrogatives, relative particles, conjunctions, prepositions, and conditional markers. A particle may have several contextual senses; do not select a gloss without reading the clause.</p>
+      <h3>8. Hebrew analysis checklist</h3>
+      <ol>
+        <li>Read the complete pointed form, including accents and attached prefixes/suffixes.</li>
+        <li>Identify consonants, vowel signs, syllables, stress, and any contextual vowel-letter function.</li>
+        <li>Identify the lemma/root only when the source data supports it.</li>
+        <li>Parse stem, conjugation, person, gender, number, state, or suffixes only when supported.</li>
+        <li>Analyze phrase/clause syntax and discourse before assigning contextual meaning.</li>
+        <li>Distinguish a short concordance gloss from a lexicon's semantic discussion.</li>
+      </ol>
+      <p class="note"><strong>Source-data limitation:</strong> the bundled Hebrew ordered-text data provides pointed forms, transliteration, English alignment, Strong's-related identifiers, morphology codes, and gloss information where supplied. The Hebrew concordance does not provide a complete extended lexical definition. The app therefore will not manufacture roots, parsing, or dictionary definitions where the source record does not supply them.</p>
+    </details>
+  </details>
+
+    <details class="context-study">
+      <summary><strong>Grammar Examples Library — Verified STEPBible Forms</strong></summary>
+      <p>These examples are taken from the ordered-text records bundled with this app. The original form, transliteration, alignment, lemma/identifier, and morphology code below reproduce supplied dataset fields. The short grammatical notes are instructional observations, not a replacement for a full morphology key or syntactical commentary.</p>
+      <h3>Greek New Testament examples</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Reference</th><th>Source form</th><th>Supplied data</th><th>Study focus</th></tr></thead>
+        <tbody>
+          <tr><td>Galatians 5:16</td><td lang="grc">Λέγω</td><td>Legō · “I say” · lemma λέγω · G3004G · V-PAI-1S</td><td>Finite verb form; examine person/number and the source morphology code. The code is shown verbatim, not independently decoded by the app.</td></tr>
+          <tr><td>Galatians 5:16</td><td lang="grc">πνεύματι</td><td>pneumati · “by [the] Spirit” · lemma πνεῦμα · G4151G · N-DSN</td><td>Inflected noun form; investigate dative function from the complete clause, not from the ending alone.</td></tr>
+          <tr><td>Matthew 9:35</td><td lang="grc">περιῆγεν</td><td>periēgen · “was going throughout” · lemma περιάγω · G4013 · V-IAI-3S</td><td>Finite verb in narrative; compare the supplied English alignment with the verb's clause and discourse context.</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Hebrew Old Testament examples</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Reference</th><th>Source form</th><th>Supplied data</th><th>Study focus</th></tr></thead>
+        <tbody>
+          <tr><td>Genesis 1:1</td><td dir="rtl" lang="hbo">בָּרָ֣א</td><td>ba.Ra' · “he created” · identifier {H1254A} · morphology HVqp3ms</td><td>Pointed verbal form; compare the source's morphology code and alignment with the clause. The app does not expand the code without a verified code key.</td></tr>
+          <tr><td>Genesis 1:3</td><td dir="rtl" lang="hbo">וַ/יֹּ֥אמֶר</td><td>va/i.Yo.mer · “and/ he said” · identifier H9001/{H0559} · morphology Hc/Vqw3ms</td><td>Prefixed conjunction plus verbal form as segmented by the dataset; inspect the whole narrative clause rather than assigning a tense from waw alone.</td></tr>
+          <tr><td>Genesis 1:3</td><td dir="rtl" lang="hbo">יְהִ֣י</td><td>ye.Hi · “let it be” · identifier {H1961} · morphology HVqj3ms</td><td>Source alignment reads “let it be”; verify the verbal form and clause function from a trusted morphology reference rather than inferring parsing from the English alignment.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note"><strong>Important:</strong> the example table intentionally preserves source spellings and codes. Slashes in Hebrew forms can mark segmentation in the dataset; they are not punctuation added to the biblical text. An English alignment is not a complete translation, and a Strong's identifier is not a grammatical parse.</p>
+      <h3>Further grammar study — external references</h3>
+      <ul>
+        <li><a href="https://perseids-publications.github.io/harrington-trees/docs/harrington-greek-grammar-2016.pdf" target="_blank" rel="noopener">Harrington, Greek Grammar (open PDF)</a> — verbal morphology and principal parts.</li>
+        <li><a href="https://koine-greek.com/the-grammar/grammar-part-i/" target="_blank" rel="noopener">Koine-Greek: Parts-of-speech and morphosyntax</a> — verbal categories, aspect, nominal morphology, and syntax.</li>
+        <li><a href="https://drbarrick.org/wp-content/uploads/2017/01/B_B_Hebrew_Grammar_2012.pdf" target="_blank" rel="noopener">Barrick &amp; Busenitz, A Grammar for Biblical Hebrew (open PDF)</a> — weak verbs and morphology.</li>
+        <li><a href="https://assets.cambridge.org/97805217/12842/excerpt/9780521712842_excerpt.pdf" target="_blank" rel="noopener">Cambridge Introduction to Biblical Hebrew (sample chapter)</a> — vowels, syllables, and shewa.</li>
+      </ul>
+      <p class="muted">These links are supplementary study references. Their content is not bundled into the PWA, and no copyrighted grammar text has been copied into this app.</p>
+    </details>
+  <div class="note">Source policy: source fields are displayed as supplied. A blank field means the dataset did not provide that item in the matched record. Morphology codes are not silently decoded where the verified code table is unavailable.</div>
+</section>
 
 <section id="concordance" class="panel">
   <div class="panel-head"><div><h2>Greek &amp; Hebrew Concordance</h2><p>STEP Bible-inspired original-language research with local datasets and online reference access.</p></div></div>
@@ -278,7 +453,7 @@
   <div id="savedList" class="results"></div>
 </section>
 </main>
-<footer><span>Biblical Exegesis Study Assistant 2.5.0</span><span>Local-first · KJV · No paid API required</span></footer>
-<script src="app.js?v=2.5.0" defer></script>
+<footer><span>Biblical Exegesis Study Assistant 2.6.1</span><span>Local-first · KJV · No paid API required</span></footer>
+<script src="app.js?v=2.6.1" defer></script>
 </body>
 </html>

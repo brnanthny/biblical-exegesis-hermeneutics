@@ -480,7 +480,108 @@ async function prepareCommentary(){
 function initTabs(){
  document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===btn));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===btn.dataset.tab));}));
 }
+
+function analyzerRefParts(ref){
+ const m=String(ref||"").trim().match(/^(.+?)\s+(\d+)(?::(\d+)(?:\s*[-–]\s*(\d+))?)?$/);
+ if(!m)return null;
+ const book=findBookByName(m[1]);if(!book)return null;
+ const chapter=Number(m[2]),start=Number(m[3]||1);
+ if(chapter<1||chapter>book[2]||start<1)return null;
+ let end=Number(m[4]||(m[3]?start:0));
+ if(!end){
+  const idx=BOOKS.findIndex(b=>b[0]===book[0]),source=idx<39?orderedHebrew:orderedGreek;
+  const keyPrefix=`${book[0]} ${chapter}:`;
+  const indexed=source?.verses?Object.keys(source.verses).filter(k=>k.startsWith(keyPrefix)).map(k=>Number(k.slice(keyPrefix.length))).filter(Number.isFinite):[];
+  const verses=chapterVerses(book[0],chapter);
+  end=verses?.length||Math.max(0,...indexed);
+ }
+ if(!end||end<start)return null;
+ return {book,chapter,start,end};
+}
+function getOriginalVerseWords(code,chapter,verse){
+ const idx=BOOKS.findIndex(b=>b[0]===code),isOT=idx>=0&&idx<39;
+ const data=isOT?orderedHebrew:orderedGreek;
+ return {language:isOT?"Hebrew":"Greek",words:data?.verses?.[`${code} ${chapter}:${verse}`]||[],data};
+}
+function originalWordReport(parsed){
+ const idx=BOOKS.findIndex(b=>b[0]===parsed.book[0]),isOT=idx<39,language=isOT?"Hebrew":"Greek";
+ const source=isOT?orderedHebrew:orderedGreek;
+ if(!source?.verses)return {language,report:`${language} ordered text is not installed in this browser. Open KJV Bible and install the ${language==="Greek"?"Ordered Greek NT":"Ordered Hebrew OT"} text, then run the analysis again.`,count:0};
+ const lines=[];let total=0,missing=0;
+ for(let v=parsed.start;v<=parsed.end;v++){
+  const words=source.verses[`${parsed.book[0]} ${parsed.chapter}:${v}`]||[];
+  if(!words.length){missing++;lines.push(`${parsed.book[1]} ${parsed.chapter}:${v} — no word records supplied for this verse.`);continue;}
+  total+=words.length;
+  lines.push(`${parsed.book[1]} ${parsed.chapter}:${v}`);
+  words.forEach((w,i)=>{
+   const fields=[
+    `Form: ${w.form||"not supplied"}`,
+    `Transliteration: ${w.transliteration||"not supplied"}`,
+    `English alignment: ${w.translation||"not supplied"}`,
+    `Lemma: ${w.lemma||"not supplied"}`,
+    `Strong's: ${w.strongs||w.simpleStrongs||"not supplied"}`,
+    `Morphology code: ${w.morphology||"not supplied"}`,
+    `Gloss: ${w.gloss||"not supplied"}`,
+    `Editions: ${w.editions||"not supplied"}`,
+    `Variants: ${w.variants||"none recorded in this entry"}`
+   ];
+   lines.push(`  ${i+1}. ${fields.join(" | ")}`);
+  });
+ }
+ const basis=source.textualBasis||source.datasetName||"STEPBible ordered text dataset";
+ return {language,count:total,report:`${language} ordered-text source: ${source.source||"STEPBible"}\nDataset: ${source.datasetName||"not supplied"} ${source.datasetVersion||""}\nTextual basis: ${basis}\n${total} word records; ${missing} verse(s) without records.\n\n${lines.join("\n")}`};
+}
+function repeatedTerms(text){
+ const stop=new Set(("the and that with from this they their them then when were have hath unto upon into which shall there what where why how who whom whose said saith was are for not but all out his her she him you your our").split(" "));
+ const words=(String(text).toLowerCase().match(/[a-z']{3,}/g)||[]).filter(w=>!stop.has(w));
+ const counts=new Map();words.forEach(w=>counts.set(w,(counts.get(w)||0)+1));
+ return [...counts.entries()].filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>`${x[0]} (${x[1]})`);
+}
+function buildThirteenObservations(parsed,passageText,original){
+ const book=parsed.book[1],ch=parsed.chapter,all=chapterVerses(parsed.book[0],ch)||[];
+ const prev=parsed.start>1?`${book} ${ch}:${parsed.start-1} ${all[parsed.start-2]}`:"No preceding verse is included in the same chapter data.";
+ const next=parsed.end<all.length?`${book} ${ch}:${parsed.end+1} ${all[parsed.end]}`:"No following verse is included in the same chapter data.";
+ const terms=repeatedTerms(passageText);
+ const lines=[
+  `Passage evidence: ${passageText}\nThe selected verses do not always identify the human author or full audience. Check the book's introduction and literary context before naming them.`,
+  `Direct observation: ${passageText}\nSummarize the main action/teaching from these verses; distinguish explicit statements from inference.`,
+  `The reference identifies ${book} ${ch}:${parsed.start}${parsed.end!==parsed.start?"-"+parsed.end:""}. The verses alone do not establish the full historical or redemptive-historical date. Consult the book's historical setting.`,
+  `The text reference is ${book} ${ch}. The selected verses may name places; do not infer an unmentioned geographic setting. Consult the surrounding narrative/letter context.`,
+  `Purpose must be established from the author's stated purpose and the argument around this passage. The selected verses alone may not state why the whole passage or book was written.`,
+  `Observable structure: ${parsed.end-parsed.start+1} verse(s) selected. Examine sentence boundaries, conjunctions, parallelism, contrasts, commands, and rhetorical movement in the full literary unit; verse divisions are not necessarily sentence divisions.`,
+  `Repeated English terms in this selection: ${terms.length?terms.join(", "):"No repeated content terms detected by the simple English-word count."} Also inspect commands, promises, contrasts, key phrases, and repetitions manually.`,
+  `Original-language data: ${original.count?`${original.count} ${original.language} word records are listed below.`:"No original-language word records are currently available."} Morphology codes are reproduced as source codes; this analyzer does not automatically parse clauses or assign syntactical functions.`,
+  `Immediate context (same chapter):\nBefore: ${prev}\nAfter: ${next}\nRead the whole paragraph and chapter; these adjacent verses alone may not define the complete unit.`,
+  `Historical/cultural background is not established by the KJV verse text or word-index alone. Verify any proposed background with reliable, cited historical and linguistic sources; mark uncertain claims as uncertain.`,
+  `Book-wide theme and canonical relationships require reading the book in context and comparing relevant Scripture. No cross-reference conclusion is asserted automatically by this analyzer.`,
+  `Doctrinal conclusions require grammatical-historical interpretation of the whole unit and canonical context. The analyzer does not assign a doctrinal position or label a view as rejected without textual demonstration.`,
+  `Provisional authorial point: summarize only what the selected verses explicitly communicate, then verify it against the paragraph, chapter, and book. Application should follow the established meaning and be appropriate to believers and the church; it is not generated as a substitute for exegesis.`
+ ];
+ return QUESTIONS.map((q,i)=>`${i+1}. ${q}\n${lines[i]}`).join("\n\n");
+}
+async function runLanguageAnalysis(){
+ const ref=$("languageRef").value.trim(),scope=$("languageScope").value,parsed=analyzerRefParts(ref);
+ if(!parsed){$("languageAnalysisStatus").textContent="Enter a valid reference, for example Matthew 9:35-38 or Genesis 1:1-3. For a whole chapter, use a reference such as Matthew 9.";return;}
+ const passage=scope==="original"?null:getPassage(ref);
+ if(scope!=="original"&&!passage){$("languageAnalysisStatus").textContent="The KJV passage is unavailable. Download/import the KJV library and check the book, chapter, and verse range.";return;}
+ const original=originalWordReport(parsed);
+ const observation=passage?buildThirteenObservations(parsed,passage.text,original):"";
+ const output=[];
+ output.push(`BIBLICAL EXEGESIS & ORIGINAL-LANGUAGE REPORT\nReference: ${ref}\nPrimary English text: KJV when included\nMethod: Grammatical-historical; source data separated from interpretation\n`);
+ if(scope!=="original")output.push(`KJV PASSAGE\n${passage.text}\n\nTHE 13 EXEGESIS QUESTIONS\n${observation}`);
+ if(scope!=="questions")output.push(`ORIGINAL-LANGUAGE TEXT ANALYZER\n${original.language} · ${original.count} word records\n${original.report}`);
+ output.push(`\nLIMITATIONS\nThis report is a data-backed observation aid, not a completed exegesis. It does not invent author, audience, date, geography, cultural background, parsing expansions, clause syntax, lexical definitions, manuscript conclusions, or doctrinal judgments. Verify these from reliable sources and the full literary context.`);
+ const text=output.join("\n\n"+("—".repeat(24))+"\n\n");
+ $("languageAnalysisText").value=text;
+ $("languageAnalysisOutput").innerHTML=`<h3>${escapeHTML(ref)}</h3><p class="muted">${passage?"KJV passage loaded · ":""}${original.count} ${original.language} word records ${original.count?"found":"not available"}</p><pre class="analysis-pre">${escapeHTML(text)}</pre>`;
+ $("languageAnalysisStatus").textContent="Analysis generated from the locally installed KJV and available STEPBible ordered-text records. Review limitations and verify context before drawing conclusions.";
+ status("Passage analysis generated for "+ref+".");
+}
 function initEvents(){
+ $("runLanguageAnalysis").addEventListener("click",runLanguageAnalysis);
+ $("languageRef").addEventListener("keydown",e=>{if(e.key==="Enter")runLanguageAnalysis();});
+ $("copyLanguageAnalysis").addEventListener("click",()=>copyText($("languageAnalysisText").value));
+ $("sendLanguageAnalysis").addEventListener("click",()=>handoff($("languageAnalysisText").value));
  $("downloadBible").addEventListener("click",downloadBible);
  $("downloadADB").addEventListener("click",downloadADB);
  $("installGreekText").addEventListener("click",()=>installOrderedText("Greek"));

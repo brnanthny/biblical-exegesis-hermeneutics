@@ -1,4 +1,4 @@
-BIBLICAL EXEGESIS STUDY ASSISTANT — ANDROID PWA 2.3.1
+BIBLICAL EXEGESIS STUDY ASSISTANT — ANDROID PWA 2.6.1
 ===================================================
 
 WHAT IS INCLUDED
@@ -61,3 +61,22 @@ VERSION 2.5.0 BUILD NOTES
 - The compressed commentary database is precached by the service worker. Offline availability requires a successful app installation/cache update while online.
 - The publisher describes the digital edition as public domain. Author identity is Baptist, but the individual authors' non-Calvinistic positions have not been independently verified; the app does not label this commentary as definitively non-Calvinistic.
 - Existing Version 2.4.0 features, the previous 2.5.0 Hebrew guide, and bundled STEPBible concordance datasets are retained. TSK and a new independent Greek lexicon are not included.
+
+
+VERSION 2.6.0 ADDITIONS
+- Greek Grammar Library: Koine Greek alphabet, breathing marks, accents, nominal morphology, verbal categories, participles, infinitives, clauses, and interpretive cautions.
+- Hebrew Grammar Library: consonants, niqqud, shewa, dagesh, Begadkephat, matres lectionis, nominal and verbal morphology, and syntax.
+- Grammar & Text Analyzer: enter a Bible reference such as Matthew 9:35-38 or Genesis 1:1-3. The analyzer uses the locally installed KJV and the matching STEPBible ordered Greek/Hebrew data.
+- 13-question observation report retains the established question wording and order. It reports passage observations and explicitly marks historical/contextual questions that require external verification.
+- The analyzer displays only fields actually supplied by the dataset. Morphology codes are not automatically expanded where a verified code table is unavailable. Hebrew glosses are not treated as complete lexical definitions.
+- To use the original-language analyzer offline, install the Ordered Greek NT Text and Ordered Hebrew OT Text from the KJV Bible tab while online. The KJV must also be installed for the 13-question report.
+- The Grammar Library is an instructional reference, not a substitute for a standard Greek or Hebrew grammar. Pronunciation systems and reconstructed historical pronunciation must not be conflated.
+
+
+VERSION 2.6.1 GRAMMAR ENHANCEMENTS
+- Expands the Koine Greek reference with diphthongs, diaeresis, iota subscript, accentuation, declension patterns, irregular/contract/mi-verbs, principal parts, augment, reduplication, verbal aspect, participles, infinitives, conditional clauses, and discourse.
+- Expands the Biblical Hebrew reference with composite shewas, qamets/qamets qatan, syllable structure, Masoretic accents, construct chains, pronominal suffixes, weak-root classes, clause syntax, and discourse.
+- Adds a Grammar Examples Library using exact source fields from bundled STEPBible ordered-text records: Galatians 5:16, Matthew 9:35, Genesis 1:1, and Genesis 1:3.
+- Adds analysis checklists that separate observed morphology, syntactical inference, contextual meaning, and exegetical conclusion.
+- Adds links to supplementary grammar resources. These resources are external links; no copyrighted grammar text is bundled.
+- Important limitation: this remains an instructional grammar reference, not a complete academic grammar. The app preserves source morphology codes but does not claim to decode every code or automatically parse syntax. Always consult a recognized grammar and morphology key for advanced analysis.

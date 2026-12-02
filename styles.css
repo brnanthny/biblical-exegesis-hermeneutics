@@ -8,3 +8,12 @@ a.secondary{display:inline-block;text-decoration:none;cursor:pointer}
 .ordered-word{min-width:66px;vertical-align:top}.ordered-word span{display:block;font-size:16px;font-weight:700}.ordered-word small{display:block;margin-top:3px;font-size:11px;line-height:1.25;white-space:normal;color:#596b81;direction:ltr;unicode-bidi:plaintext}.hebrew-line>div{direction:rtl;text-align:right}.greek-line>div{direction:ltr;text-align:left}.reader-word-detail{margin:14px 0;padding:14px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc}.reader-word-detail h4{margin:0 0 8px}.word-detail-form{font-size:21px;font-weight:750}
 
 .commentary-entry{border:1px solid var(--line);border-radius:9px;padding:11px 13px;background:#fbfcfd;margin:8px 0}.commentary-entry summary{cursor:pointer;line-height:1.5}.commentary-body{white-space:pre-wrap;line-height:1.7;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}.commentary-entry[open] summary{margin-bottom:6px}
+
+
+/* Version 2.6.0 grammar and passage analyzer */
+.analysis-output{margin:1rem 0;max-width:100%;overflow-wrap:anywhere}
+.analysis-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel,#f4f6f9);padding:1rem;border-radius:10px;font:inherit;line-height:1.55;max-height:65vh;overflow:auto}
+#language .context-study{margin-top:1rem}
+#language details>summary{cursor:pointer;padding:.25rem 0}
+#language .context-study p{line-height:1.6}
+#language .context-study h3{margin-top:1rem}
