@@ -82,7 +82,7 @@ VERSION 2.6.0 GRAMMAR AND ANALYZER NOTES
 The Greek and Hebrew grammar library sections are original instructional summaries, not copied lexicon entries. The passage analyzer reads the supplied STEPBible ordered-text datasets and displays their fields with source attribution retained in the datasets. It does not claim to perform full morphological parsing, syntactical analysis, manuscript collation, historical research, or doctrinal adjudication. Empty source fields are reported as not supplied rather than guessed. Consult the original STEPBible source and license statements in the bundled dataset metadata and the app's source notes.
 
 
-VERSION 2.6.1 GRAMMAR ENHANCEMENT NOTES
+VERSION 2.6.2 GRAMMAR ENHANCEMENT NOTES
 The expanded Greek and Hebrew grammar sections are original instructional summaries written for this application. They are not copied from the linked grammar works. Supplementary references are linked for further study:
 - Harrington, Greek Grammar: https://perseids-publications.github.io/harrington-trees/docs/harrington-greek-grammar-2016.pdf
 - Koine-Greek, Parts-of-speech and morphosyntax: https://koine-greek.com/the-grammar/grammar-part-i/

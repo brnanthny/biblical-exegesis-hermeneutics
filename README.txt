@@ -1,4 +1,4 @@
-BIBLICAL EXEGESIS STUDY ASSISTANT — ANDROID PWA 2.6.1
+BIBLICAL EXEGESIS STUDY ASSISTANT — ANDROID PWA 2.6.2
 ===================================================
 
 WHAT IS INCLUDED
@@ -73,10 +73,14 @@ VERSION 2.6.0 ADDITIONS
 - The Grammar Library is an instructional reference, not a substitute for a standard Greek or Hebrew grammar. Pronunciation systems and reconstructed historical pronunciation must not be conflated.
 
 
-VERSION 2.6.1 GRAMMAR ENHANCEMENTS
+VERSION 2.6.2 GRAMMAR ENHANCEMENTS
 - Expands the Koine Greek reference with diphthongs, diaeresis, iota subscript, accentuation, declension patterns, irregular/contract/mi-verbs, principal parts, augment, reduplication, verbal aspect, participles, infinitives, conditional clauses, and discourse.
 - Expands the Biblical Hebrew reference with composite shewas, qamets/qamets qatan, syllable structure, Masoretic accents, construct chains, pronominal suffixes, weak-root classes, clause syntax, and discourse.
 - Adds a Grammar Examples Library using exact source fields from bundled STEPBible ordered-text records: Galatians 5:16, Matthew 9:35, Genesis 1:1, and Genesis 1:3.
 - Adds analysis checklists that separate observed morphology, syntactical inference, contextual meaning, and exegetical conclusion.
 - Adds links to supplementary grammar resources. These resources are external links; no copyrighted grammar text is bundled.
 - Important limitation: this remains an instructional grammar reference, not a complete academic grammar. The app preserves source morphology codes but does not claim to decode every code or automatically parse syntax. Always consult a recognized grammar and morphology key for advanced analysis.
+
+
+VERSION 2.6.2 ADDITION
+The 13 Exegesis Questions now have an automatic preliminary answer generator. Enter or paste a KJV passage in the Study Workspace; when the passage field changes, draft answers populate all 13 question fields. You can also use the Generate Answers to All 13 Questions button. These are rule-based textual observations with explicit evidence limits, not AI-generated or independently researched conclusions. Review every answer and use the ChatGPT handoff for deeper grammatical-historical analysis.

@@ -1,0 +1,60 @@
+{
+  "version": "2.6.2",
+  "buildType": "release",
+  "base": "2.6.0 (supplied verified archive)",
+  "featuresAdded": [
+    "Offline searchable Garner–Howes Baptist Commentary 1.2 database",
+    "11,631 searchable commentary entries across all 66 Bible books and 1,189 chapters",
+    "Reference-based verse-range matching for single verses, verse ranges, and whole chapters",
+    "Commentary entries displayed separately from user notes and AI-generated commentary",
+    "Selected Garner–Howes excerpts can be included in the manually prepared ChatGPT commentary prompt",
+    "Compressed commentary database precached by the service worker for offline access after successful installation",
+    "Biblical Hebrew pronunciation and niqqud reference guide",
+    "Context-sensitive matres lectionis explanation",
+    "Hebrew gloss-versus-definition safeguards",
+    "Baptist commentary source register",
+    "Integrated Greek Grammar Library for Koine Greek alphabet, phonology, morphology, verbal aspect, and syntax",
+    "Integrated Biblical Hebrew Grammar Library covering consonants, niqqud, shewa, dagesh, Begadkephat, matres lectionis, morphology, and syntax",
+    "Reference-based Greek NT and Hebrew OT text analyzer using installed STEPBible ordered-text datasets",
+    "Source-field display for original form, transliteration, English alignment, lemma, Strong's identifier, morphology code, gloss, editions, and recorded variants where supplied",
+    "Automated 13-question observation report preserving the existing exact question wording and order",
+    "Explicit limits distinguishing source data, textual observation, interpretation, and unsupported background claims",
+    "Expanded Koine Greek grammar reference: vowel quantity, diphthongs, diaeresis, iota subscript, accentuation, declensions, irregular stems, augment, reduplication, contract verbs, mi-verbs, aspect, participles, infinitives, conditional clauses, and discourse",
+    "Expanded Biblical Hebrew grammar reference: composite shewas, qamets qatan, open and closed syllables, Masoretic accents, construct chains, pronominal suffixes, strong and weak verb classes, clause syntax, and discourse",
+    "Verified grammar examples reproduced from bundled STEPBible ordered text records in Galatians 5:16, Matthew 9:35, Genesis 1:1, and Genesis 1:3",
+    "External supplementary grammar references linked without bundling copyrighted grammar text",
+    "Explicit analysis checklists separating morphological observation, syntactical inference, contextual meaning, and exegetical conclusion",
+    "Automatic preliminary answers to all 13 original exegesis questions when a KJV passage is entered, with explicit evidence limits and unresolved-context warnings"
+  ],
+  "notIncluded": [
+    "Full offline Treasury of Scripture Knowledge dataset",
+    "New independent Greek lexicon",
+    "David L. Allen copyrighted commentary texts",
+    "Automatic AI commentary generation inside the PWA; ChatGPT handoff remains manual",
+    "An independently authored comprehensive Greek or Hebrew lexicon",
+    "Automatic decoding of every morphology code or automatic clause-syntax parsing",
+    "Fully automated historical-cultural research or doctrinal conclusions",
+    "Complete declension and conjugation paradigm tables for every Greek and Hebrew class",
+    "Automatic full morphological-code decoding or automated syntactical parsing",
+    "A new independent Greek or Hebrew lexicon",
+    "Fully autonomous AI interpretation or externally researched historical-cultural answers; deeper analysis still uses the manually reviewed ChatGPT handoff"
+  ],
+  "commentarySource": {
+    "title": "Garner-Howes Baptist Commentary 1.2",
+    "attribution": "Courtesy of the Blessed Hope Foundation, 1985",
+    "authors": [
+      "Albert Garner",
+      "J. C. Howes",
+      "G. F. Crumley",
+      "Eugene Garner"
+    ],
+    "sourceModule": "Garner12.cmt.twm",
+    "originalSourceRecords": 11632,
+    "searchableRecords": 11631,
+    "emptySourceRecordsExcluded": 1,
+    "books": 66,
+    "chapters": 1189,
+    "sourceFormat": "SQLite module with RTF commentary fields, converted to UTF-8 plain text and indexed by source book/chapter/verse ranges"
+  },
+  "notes": "Version 2.6.2 adds deterministic, passage-grounded draft answers to all 13 questions. These are preliminary observations, not a substitute for verified grammatical-historical exegesis."
+}

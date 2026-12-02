@@ -216,6 +216,52 @@ function buildStudyPrompt(){
  const answerText=s.answers.map((a,i)=>`${i+1}. ${a.question}\n${a.answer}`).join("\n\n");
  return `You are assisting with a careful biblical exegesis study. Analyze the passage using the KJV and the grammatical-historical method. Do not invent facts, quotations, Greek/Hebrew forms, parsing, lexical definitions, historical details, manuscript evidence, or citations. If uncertain, say so and identify what must be checked in a reliable source.\n\n${profileText()}\n\nSTUDY:\nTitle: ${s.title}\nPassage: ${s.reference}\nKJV TEXT:\n${s.passage}\n\nHISTORICAL / LITERARY CONTEXT:\n${s.context}\n\nINITIAL OBSERVATIONS:\n${s.observations}\n\n13-QUESTION OBSERVATION NOTES:\n${answerText}\n\nREQUIRED OUTPUT:\n1. Passage boundaries and literary context.\n2. Historical setting, author, audience, and purpose—with confidence levels and no unsupported claims.\n3. Verse-by-verse grammatical and syntactical observations.\n4. Key terms and original-language notes only when verifiable; distinguish transliteration, lemma, morphology, and semantic range.\n5. Structure and flow of thought.\n6. Main idea / author's intended meaning.\n7. Cross-references with explanation of their relevance.\n8. Doctrinal synthesis: distinguish explicit statements, necessary implications, and broader theological conclusions.\n9. Common misinterpretations and why the context does not support them.\n10. Practical application for believers and the local church.\n11. A concise exegetical summary.\nCite references for claims. Do not treat application as the original meaning.`;
 }
+
+function generateQuestionAnswers(){
+ const raw=$("studyText").value.trim();
+ if(!raw){status("Enter or paste the KJV passage first.");$("studyText").focus();return;}
+ const text=raw.replace(/\s+/g," ").trim();
+ const ref=$("studyRef").value.trim()||"Reference not supplied";
+ const clean=text.replace(/\b\d{1,3}\s+(?=[A-Z])/g,"").replace(/[¶]/g,"");
+ const sentences=(clean.match(/[^.!?]+[.!?]?/g)||[clean]).map(s=>s.trim()).filter(Boolean);
+ const words=(clean.toLowerCase().match(/[a-z']+/g)||[]);
+ const stop=new Set(("the and for that with from this they them their there then when where what which who whom into unto upon have hath had were was are is be been being shall will would should could can may might not but or of to in on by as at an a he she it his her you your ye we our us i me my").split(" "));
+ const freq={};words.forEach(w=>{if(w.length>3&&!stop.has(w))freq[w]=(freq[w]||0)+1;});
+ const repeated=Object.entries(freq).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>`${x[0]} (${x[1]}×)`);
+ const commands=sentences.filter(s=>/\b(let|go|come|follow|believe|repent|love|keep|behold|hear|see|pray|give|do|make|take|seek|ask|knock|watch|remember|fear|rejoice|forgive|walk|stand|put|put on|abide)\b/i.test(s)).slice(0,4);
+ const contrasts=sentences.filter(s=>/\b(but|however|rather|yet|nevertheless|whereas|not .* but)\b/i.test(s)).slice(0,4);
+ const temporal=(clean.match(/\b(before|after|when|while|until|then|now|today|that day|in those days|at that time|the same day|on the morrow|from that time|straightway|immediately)\b[^,;.!?]*/gi)||[]).slice(0,5);
+ const locations=(clean.match(/\b(in|into|unto|from|through|near|by|at|upon)\s+(?:the\s+)?(?:city|village|house|temple|synagogue|mountain|sea|river|wilderness|land|country|coast|region|Jerusalem|Galilee|Judaea|Bethlehem|Nazareth|Capernaum|Samaria|Egypt|Rome|Corinth|Ephesus|Philippi|Thessalonica)\b[^,;.!?]*/gi)||[]).slice(0,5);
+ const purpose=(clean.match(/\b(?:that|so that|in order that|to the end that|for this cause|therefore|wherefore|because|for)\b[^.!?]{0,120}/gi)||[]).slice(0,5);
+ const pronouns=(clean.match(/\b(I|me|my|we|us|our|you|ye|your|he|him|his|she|her|they|them|their)\b/gi)||[]);
+ const connectors=(clean.match(/\b(and|but|for|therefore|wherefore|because|if|that|when|while|so|yet|lest|except)\b/gi)||[]);
+ const negations=(clean.match(/\b(not|no|never|neither|nor|none)\b/gi)||[]);
+ const keyTerms=repeated.length?repeated.join(", "):"No clear repeated content word was detected by the simple frequency scan.";
+ const quote=(s)=>`“${s.replace(/^["“]|["”]$/g,"")}”`;
+ const first=sentences.slice(0,3).join(" ");
+ const last=sentences.slice(-2).join(" ");
+ const hasSpeech=/\b(saith|said|say|spake|speak|answered|answereth|wrote|write|writeth)\b/i.test(clean);
+ const speaker=hasSpeech?"The passage contains a speech/reporting marker. The exact speaker and addressee must be identified from the surrounding dialogue and book context; the pasted wording alone may not establish both.":"The pasted passage does not explicitly identify an author/speaker and addressee. Check the book's introduction and surrounding context rather than guessing.";
+ const answer=[
+ `${speaker}\nEvidence to inspect: ${quote(first.slice(0,260))}`,
+ `The passage's observable content begins: ${quote(first.slice(0,420))}${sentences.length>3?" The closing statement(s) are: "+quote(last.slice(0,300)):""}\nDraft summary: describe the principal action, instruction, or claim stated in these sentences; do not extend it beyond the supplied wording.`,
+ `Time indicators detected: ${temporal.length?temporal.map(quote).join("; "):"No explicit time marker was detected in the supplied text."}\nThe date, historical period, and redemptive-historical placement require the book's context and reliable historical evidence.`,
+ `Place indicators detected: ${locations.length?locations.map(quote).join("; "):"No unambiguous place-name or location phrase was detected."}\nThe broader geographical setting cannot be established from this excerpt alone unless it is explicitly named.`,
+ `Purpose/reason indicators detected: ${purpose.length?purpose.map(quote).join("; "):"No explicit purpose clause was confidently detected."}\nRead these expressions in their sentence context. The ultimate occasion or problem addressed may require the preceding and following context.`,
+ `Observable literary signals: ${contrasts.length?"Contrasts: "+contrasts.map(quote).join("; ")+". ":""}${commands.length?"Potential exhortations/instructional sentences: "+commands.map(quote).join("; ")+". ":""}${connectors.length?"Connectors detected include "+[...new Set(connectors.map(x=>x.toLowerCase()))].slice(0,10).join(", ")+".":""}\nThis is a preliminary textual scan, not a complete genre or discourse analysis.`,
+ `Repeated content words detected: ${keyTerms}\nPotential commands/instructions: ${commands.length?commands.map(quote).join("; "):"No clear imperative candidate was identified by the keyword scan."}\nPotential contrasts: ${contrasts.length?contrasts.map(quote).join("; "):"No clear contrast marker was detected."}\nConfirm each observation in the actual sentence and its context.`,
+ `Pronouns detected: ${[...new Set(pronouns.map(x=>x.toLowerCase()))].join(", ")||"none detected"}; conjunctions/connectors detected: ${[...new Set(connectors.map(x=>x.toLowerCase()))].join(", ")||"none detected"}; negations detected: ${[...new Set(negations.map(x=>x.toLowerCase()))].join(", ")||"none detected"}.\nThis surface-level observation does not parse Greek/Hebrew morphology or establish syntactical function. Use the original-language analyzers and verified morphology data for that work.`,
+ `The immediate before-and-after context was not included with the pasted passage. This answer therefore cannot establish the argument's preceding premise, subsequent development, or passage boundaries. Add the surrounding verses for a reliable contextual answer.`,
+ `Historical/cultural details cannot be responsibly inferred from the passage text alone unless explicitly stated. Verify author, date, audience circumstances, geography, and customs from reliable sources; mark disputed details as uncertain.`,
+ `The excerpt can be compared with the book's stated purpose and the wider canon, but neither the book's full theme nor a responsible canonical synthesis can be established from this excerpt alone. Supply the book context and verify proposed cross-references.`,
+ `Doctrinal statements should be limited to what the passage actually asserts. Textual claims visible here: ${quote(first.slice(0,280))}\nFurther doctrinal implications require examining the complete paragraph, book argument, and relevant Scripture. Do not attribute a doctrine to the passage merely because it is compatible with it.`,
+ `Provisional summary based only on the supplied wording: ${quote((first+" "+last).slice(0,520))}\nFaithful application must follow the author's intended meaning, audience, and covenantal context. Treat this as a starting draft, not a final exegetical conclusion.`
+ ];
+ answer.forEach((a,i)=>{const el=$("q"+i);if(el)el.value=a;});
+ $("studyObservations").value=[`Repeated terms: ${keyTerms}`,`Time markers: ${temporal.join("; ")||"none detected"}`,`Place markers: ${locations.join("; ")||"none detected"}`,`Connectors: ${[...new Set(connectors.map(x=>x.toLowerCase()))].join(", ")||"none detected"}`].join("\n");
+ status("Draft answers generated for all 13 questions. Review evidence and unresolved context before accepting them.");
+}
+
 function fillQuestions(){
  $("questionList").innerHTML=QUESTIONS.map((q,i)=>`<div class="question"><strong>${i+1}. ${escapeHTML(q)}</strong><textarea id="q${i}" rows="2" placeholder="Write your observation or answer..."></textarea></div>`).join("");
 }
@@ -614,6 +660,8 @@ function initEvents(){
  $("bibleSearch").addEventListener("input",runSearch);
  $("bibleResults").addEventListener("click",e=>{const b=e.target.closest("[data-ref]");if(b){$("studyRef").value=b.dataset.ref;$("studyText").value=getPassage(b.dataset.ref)?.text||b.parentElement.innerText;document.querySelector('[data-tab="study"]').click();}});
  $("buildPrompt").addEventListener("click",()=>setOutput("promptOutput",buildStudyPrompt()));
+ $("autoAnswerQuestions").addEventListener("click",generateQuestionAnswers);
+ $("studyText").addEventListener("change",()=>{if($("studyText").value.trim())generateQuestionAnswers();});
  $("saveStudy").addEventListener("click",saveStudy);$("exportTxt").addEventListener("click",exportCurrent);
  $("copyPrompt").addEventListener("click",()=>handoff($("promptOutput").value||buildStudyPrompt()));
  $("copyOnly").addEventListener("click",()=>copyText($("promptOutput").value||buildStudyPrompt()));
